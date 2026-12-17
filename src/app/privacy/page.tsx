@@ -32,7 +32,7 @@ export default function PrivacyPage() {
                 Kebijakan Privasi
               </h1>
               <p className="text-xs text-[var(--nss-text-muted)]">
-                Nightfall Silent Slaughter (NSS) · Terakhir diperbarui Desember 2026
+                nightfallsilentslaughter.web.id · Terakhir diperbarui Desember 2026
               </p>
             </div>
           </div>

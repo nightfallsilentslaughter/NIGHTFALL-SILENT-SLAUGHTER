@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL || "https://nss-web-control.vercel.app"
+    process.env.NEXT_PUBLIC_APP_URL || "https://nightfallsilentslaughter.web.id"
   ),
   title: "Nightfall Silent Slaughter — Fullstack Map Control & Portal",
   description:
