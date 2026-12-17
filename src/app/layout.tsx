@@ -6,6 +6,21 @@ export const metadata: Metadata = {
   title: "Nightfall Silent Slaughter — Fullstack Map Control & Portal",
   description:
     "Portal resmi & Staff Command Center real-time untuk Nightfall Silent Slaughter (NSS). Terhubung langsung dengan Roblox Open Cloud & Supabase.",
+  icons: {
+    icon: "/images/nss-emblem.jpg",
+    apple: "/images/nss-emblem.jpg",
+  },
+  openGraph: {
+    title: "Nightfall Silent Slaughter — Fullstack Map Control",
+    description:
+      "Kendalikan Malam. Pusat kendali real-time resmi untuk Staff & Komunitas Nightfall Silent Slaughter (NSS).",
+    images: [{ url: "/images/nss-banner.jpg", width: 1280, height: 720, alt: "Nightfall Silent Slaughter" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Nightfall Silent Slaughter — Fullstack Map Control",
+    images: ["/images/nss-banner.jpg"],
+  },
 };
 
 const themeInitScript = `

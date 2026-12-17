@@ -432,6 +432,14 @@ export function StaffDashboard({ initialUser }: { initialUser: StaffSessionUser 
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
+            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[var(--nss-border-strong)] bg-black">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/nss-emblem.jpg"
+                alt="NSS Emblem"
+                className="h-full w-full object-cover"
+              />
+            </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-display text-sm font-bold tracking-tight">

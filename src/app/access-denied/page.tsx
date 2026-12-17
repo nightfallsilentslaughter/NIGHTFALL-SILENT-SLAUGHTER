@@ -24,12 +24,22 @@ export default async function AccessDeniedPage({
 
       <div className="nss-bento w-full max-w-lg rounded-[24px] p-7 sm:p-9">
         <div className="flex items-center justify-between">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#FF453A]/30 bg-[#FF453A]/10 text-[#FF453A]">
-            {isOAuthNotSetup ? (
-              <Wrench className="h-5 w-5 text-[#EEC05C]" />
-            ) : (
-              <ShieldAlert className="h-5 w-5" />
-            )}
+          <div className="flex items-center gap-3">
+            <div className="h-11 w-11 overflow-hidden rounded-full border border-[var(--nss-border-strong)] bg-black">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/nss-emblem.jpg"
+                alt="NSS Crest"
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#FF453A]/30 bg-[#FF453A]/10 text-[#FF453A]">
+              {isOAuthNotSetup ? (
+                <Wrench className="h-5 w-5 text-[#EEC05C]" />
+              ) : (
+                <ShieldAlert className="h-5 w-5" />
+              )}
+            </div>
           </div>
           <span className="rounded-full border border-[var(--nss-border)] bg-[var(--nss-inset)] px-3 py-1 font-mono-num text-[11px] text-[var(--nss-text-muted)]">
             {isOAuthNotSetup ? "SETUP REQUIRED" : "403 · ROLE GATE"}
