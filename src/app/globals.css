@@ -92,6 +92,20 @@
   border: 1px solid var(--nss-border);
 }
 
+/* Floating Hero Crest animation */
+@keyframes nssFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-nss-float {
+  animation: nssFloat 5.5s ease-in-out infinite;
+}
+
 /* Equalizer keyframes for Live DJ Bento */
 @keyframes nssEq {
   0%, 100% {
