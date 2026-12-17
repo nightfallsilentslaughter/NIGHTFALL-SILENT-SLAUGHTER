@@ -3,6 +3,9 @@
 :root {
   --font-inter: "Inter", system-ui, -apple-system, sans-serif;
   --font-jakarta: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-luxury: "Cinzel", Georgia, serif;
+  --font-rounded: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  --font-arcade: "Oswald", "Plus Jakarta Sans", sans-serif;
   --font-jetbrains: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Light Mode — Soft Pearl White / Alabaster (NSS Standard) */
@@ -10,14 +13,14 @@
   --nss-surface: #ffffff;
   --nss-surface-elevated: #f8f9fc;
   --nss-inset: #eceef4;
-  --nss-border: rgba(28, 32, 42, 0.09);
-  --nss-border-strong: rgba(28, 32, 42, 0.16);
+  --nss-border: rgba(28, 32, 42, 0.1);
+  --nss-border-strong: rgba(28, 32, 42, 0.18);
   --nss-text: #14161c;
-  --nss-text-muted: #666c7a;
+  --nss-text-muted: #5d6473;
   --nss-accent-btn-bg: #14161c;
   --nss-accent-btn-fg: #ffffff;
-  --nss-spotlight: rgba(20, 22, 28, 0.045);
-  --nss-shadow: 0 1px 2px rgba(20, 22, 28, 0.04), 0 12px 32px -12px rgba(20, 22, 28, 0.08);
+  --nss-spotlight: rgba(20, 22, 28, 0.05);
+  --nss-shadow: 0 1px 2px rgba(20, 22, 28, 0.04), 0 14px 36px -14px rgba(20, 22, 28, 0.09);
   --nss-switch-track: #d5d8e2;
   --nss-switch-track-on: #14161c;
   --nss-switch-knob: #ffffff;
@@ -25,18 +28,18 @@
 
 .dark {
   /* Dark Mode — Solid Matte Charcoal, 0% Blue Tint (NSS Standard) */
-  --nss-canvas: #0d0d0f;
+  --nss-canvas: #0c0c0e;
   --nss-surface: #141416;
   --nss-surface-elevated: #1a1a1d;
   --nss-inset: #0f0f11;
-  --nss-border: rgba(255, 255, 255, 0.08);
-  --nss-border-strong: rgba(255, 255, 255, 0.15);
+  --nss-border: rgba(255, 255, 255, 0.09);
+  --nss-border-strong: rgba(255, 255, 255, 0.17);
   --nss-text: #f2f2f5;
-  --nss-text-muted: #94949a;
+  --nss-text-muted: #9898a0;
   --nss-accent-btn-bg: #f2f2f5;
   --nss-accent-btn-fg: #0d0d0f;
-  --nss-spotlight: rgba(255, 255, 255, 0.055);
-  --nss-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -16px rgba(0, 0, 0, 0.65);
+  --nss-spotlight: rgba(255, 255, 255, 0.065);
+  --nss-shadow: 0 1px 0 rgba(255, 255, 255, 0.045) inset, 0 22px 48px -18px rgba(0, 0, 0, 0.72);
   --nss-switch-track: #26262a;
   --nss-switch-track-on: #f2f2f5;
   --nss-switch-knob: #0d0d0f;
@@ -44,28 +47,44 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     background-color: var(--nss-canvas);
     color: var(--nss-text);
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
   }
 
   body {
     background-color: var(--nss-canvas);
     color: var(--nss-text);
-    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    font-family: var(--font-inter);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
+.font-luxury {
+  font-family: var(--font-luxury);
+}
+
 .font-display {
-  font-family: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-jakarta);
+}
+
+.font-rounded {
+  font-family: var(--font-rounded);
+}
+
+.font-arcade {
+  font-family: var(--font-arcade);
 }
 
 .font-mono-num {
-  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-jetbrains);
   font-variant-numeric: tabular-nums;
 }
 
@@ -75,12 +94,15 @@
   background-size: 28px 28px;
 }
 
-/* Bento card surface */
+/* Sharp-Luxury Bento Card surface */
 .nss-bento {
   background-color: var(--nss-surface);
   border: 1px solid var(--nss-border);
   box-shadow: var(--nss-shadow);
-  transition: border-color 220ms ease, background-color 240ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nss-bento:hover {
@@ -92,18 +114,72 @@
   border: 1px solid var(--nss-border);
 }
 
+/* Interactive Button Shine */
+.nss-btn-sheen {
+  position: relative;
+  overflow: hidden;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 240ms ease,
+    background-color 200ms ease;
+}
+
+.nss-btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.nss-btn-sheen:hover::after {
+  transform: translateX(110%);
+}
+
+.nss-btn-sheen:hover {
+  transform: translateY(-1.5px);
+}
+
+.nss-btn-sheen:active {
+  transform: scale(0.965);
+}
+
 /* Floating Hero Crest animation */
 @keyframes nssFloat {
   0%, 100% {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-7px);
+    transform: translateY(-8px);
   }
 }
 
 .animate-nss-float {
   animation: nssFloat 5.5s ease-in-out infinite;
+}
+
+/* Subtle slow shimmer for metallic luxury text */
+@keyframes nssMetallicSweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.nss-luxury-text {
+  background: linear-gradient(120deg, #ffffff 0%, #e5dcff 30%, #eec05c 50%, #9ac6ff 75%, #ffffff 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nssMetallicSweep 8s ease-in-out infinite;
 }
 
 /* Equalizer keyframes for Live DJ Bento */
@@ -132,10 +208,10 @@
   animation: nssEq 0.95s ease-in-out 0.22s infinite;
 }
 
-/* Custom sleek scrollbar */
+/* Sleek scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;

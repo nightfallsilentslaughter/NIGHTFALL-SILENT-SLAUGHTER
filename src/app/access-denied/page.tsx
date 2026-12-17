@@ -68,7 +68,7 @@ export default async function AccessDeniedPage({
         <ThemeToggle />
       </div>
 
-      <div className="nss-bento w-full max-w-lg rounded-[24px] p-7 sm:p-9">
+      <div className="nss-bento w-full max-w-lg rounded-[10px] p-7 sm:p-9">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 overflow-hidden rounded-full border border-[var(--nss-border-strong)] bg-black">

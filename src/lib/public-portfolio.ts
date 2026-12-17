@@ -14,6 +14,8 @@ export interface PublicStaffMember {
   avatarUrl: string | null;
   roleLevel: RoleLevel;
   roleName: string;
+  dnBgSheet: string;
+  customTitleText: string;
   isPermanent: boolean;
   isOnlineInMap: boolean;
 }
@@ -252,13 +254,37 @@ export async function getPublicPortfolioData(): Promise<PublicPortfolioData> {
   }
 
   const allStaffIds = Array.from(rosterMap.keys());
-  const { usersById, avatarsById } = await batchHydrateRobloxProfiles(allStaffIds);
+  const [{ usersById, avatarsById }, titleEntries] = await Promise.all([
+    batchHydrateRobloxProfiles(allStaffIds),
+    Promise.all(
+      allStaffIds.map(async (uid) => {
+        const res = await getDataStoreEntry<{ dnBgSheet?: string; text?: string }>(
+          "ClubTitles_v1",
+          `T_${uid}`
+        );
+        return {
+          uid,
+          dnBgSheet:
+            res.ok && res.data && typeof res.data.dnBgSheet === "string"
+              ? res.data.dnBgSheet
+              : "none",
+          customTitleText:
+            res.ok && res.data && typeof res.data.text === "string"
+              ? res.data.text
+              : "",
+        };
+      })
+    ),
+  ]);
+
+  const titleById = new Map(titleEntries.map((t) => [t.uid, t]));
 
   const staffMembers: PublicStaffMember[] = allStaffIds
     .map((uid) => {
       const entry = rosterMap.get(uid)!;
       const liveProfile = usersById.get(uid);
       const dbCached = dbCacheById.get(uid);
+      const titleInfo = titleById.get(uid);
       const roleMeta = getRoleMeta(entry.roleLevel);
 
       return {
@@ -269,6 +295,8 @@ export async function getPublicPortfolioData(): Promise<PublicPortfolioData> {
         avatarUrl: avatarsById.get(uid) || dbCached?.avatarUrl || entry.avatarUrl,
         roleLevel: roleMeta.level,
         roleName: roleMeta.name,
+        dnBgSheet: titleInfo?.dnBgSheet || "none",
+        customTitleText: titleInfo?.customTitleText || "",
         isPermanent: entry.isPermanent,
         isOnlineInMap: onlineUserIds.has(uid),
       };

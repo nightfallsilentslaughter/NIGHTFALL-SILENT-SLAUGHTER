@@ -115,7 +115,7 @@ export function StaffLoginModal({ open, onClose }: StaffLoginModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={IOS_SPRING}
-            className="nss-bento relative z-10 w-full max-w-[460px] overflow-hidden rounded-[26px] p-6 sm:p-7"
+            className="nss-bento relative z-10 w-full max-w-[460px] overflow-hidden rounded-[10px] p-6 sm:p-7"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-3">
@@ -208,14 +208,14 @@ export function StaffLoginModal({ open, onClose }: StaffLoginModalProps) {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Contoh: HAAZZZ14 atau 9143744847"
-                        className="h-12 w-full rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#967DFF]"
+                        className="h-12 w-full rounded-[8px] border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#967DFF]"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={loading || query.trim().length < 2}
-                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--nss-accent-btn-bg)] text-sm font-semibold text-[var(--nss-accent-btn-fg)] transition-opacity hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
+                      className="nss-btn-sheen inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[var(--nss-accent-btn-bg)] text-sm font-semibold text-[var(--nss-accent-btn-fg)] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {loading ? (
                         <>

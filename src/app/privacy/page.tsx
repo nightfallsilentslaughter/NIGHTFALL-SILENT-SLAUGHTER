@@ -22,7 +22,7 @@ export default function PrivacyPage() {
           <ThemeToggle />
         </div>
 
-        <div className="nss-bento rounded-[24px] p-7 sm:p-10">
+        <div className="nss-bento rounded-[10px] p-7 sm:p-10">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] text-[#44D298]">
               <ShieldCheck className="h-5 w-5" />

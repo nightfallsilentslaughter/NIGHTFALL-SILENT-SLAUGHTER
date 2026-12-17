@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
   ArrowDown,
@@ -29,15 +29,19 @@ import {
   Zap,
 } from "lucide-react";
 import { StaffLoginModal } from "@/components/auth/StaffLoginModal";
-import {
-  StaffProfileModal,
-  StaffRoleIcon,
-} from "@/components/landing/StaffProfileModal";
-import { BentoCard, IOS_SPRING } from "@/components/ui/BentoCard";
+import { StaffProfileModal } from "@/components/landing/StaffProfileModal";
+import { BentoCard, LUXURY_EASE } from "@/components/ui/BentoCard";
 import { RobloxButton } from "@/components/ui/RobloxButton";
-import { RoleBadge } from "@/components/ui/RoleBadge";
+import {
+  StudioDisplayName,
+  StudioRoleBadge,
+} from "@/components/ui/StudioAnimatedBadges";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { NSS_EXPERIENCE, ROLES, getRoleMeta, type RoleLevel } from "@/lib/nss-config";
+import { NSS_EXPERIENCE, type RoleLevel } from "@/lib/nss-config";
+import {
+  STUDIO_ROLE_SHEETS,
+  getStudioRoleSheet,
+} from "@/lib/nss-studio-styles";
 import type {
   PublicPortfolioData,
   PublicStaffMember,
@@ -64,121 +68,135 @@ const ROLE_FILTERS: Array<{ level: "ALL" | RoleLevel; label: string }> = [
 ];
 
 const NSS_MISSIONS = [
-  "Menghadirkan ruang hangout malam dan club Roblox yang rapi, elegan, serta nyaman bagi seluruh pemain.",
-  "Menjaga solidaritas, rasa saling menghargai, dan lingkungan komunitas yang sehat tanpa drama maupun diskriminasi.",
-  "Terus berinovasi lewat fitur eksklusif: Auto-DJ real-time, 20 Animasi Title, sistem Carry/Dance, hingga kontrol web fullstack.",
-  "Menjalankan moderasi profesional, adil, dan transparan oleh jajaran Staff terverifikasi dari Guard hingga Developer.",
+  "Menciptakan ruang hangout malam & club Roblox berkelas dengan estetika mewah, audio jernih, dan atmosfer yang nyaman.",
+  "Menumbuhkan solidaritas sejati, rasa saling menghargai, serta ekosistem komunitas yang hangat tanpa drama maupun diskriminasi.",
+  "Menghadirkan inovasi berkelanjutan: Auto-DJ lintas server, 20 Animasi Title 12 FPS, tarian/carry interaktif, hingga kontrol web fullstack.",
+  "Menegakkan moderasi profesional, adil, dan transparan oleh jajaran Staff terverifikasi dari Guard hingga Developer.",
 ];
 
 const NSS_ACTIVITIES = [
   {
     icon: Music2,
     accent: "#967DFF",
+    bg: "/images/cards/bg_nss_electric_chrome.png",
     title: "Club Auto-DJ & Jukebox",
-    desc: "Radio server tersinkronisasi lintas semua pemain, sistem antrian lagu bersama, dan request Audio ID custom.",
+    desc: "Radio server tersinkronisasi real-time lintas seluruh pemain, antrian lagu bersama, dan request Audio ID custom.",
   },
   {
     icon: Sparkles,
-    accent: "#EEC05C",
+    accent: "#FFC024",
+    bg: "/images/cards/bg_royal_obsidian_gold.png",
     title: "20 Animasi Custom Title",
-    desc: "Tampilkan gaya unikmu dengan 20 background Custom Title & DisplayName animasi 12 FPS di overhead serta chat.",
+    desc: "Ekspresikan identitasmu lewat 20 Custom Title & 15 DisplayName animasi 12 FPS eksklusif di overhead dan chat.",
   },
   {
     icon: Gamepad2,
-    accent: "#5CA0FF",
+    accent: "#1EC8EB",
+    bg: "/images/cards/bg_cyber_holo_grid.png",
     title: "Dance, Emote & Carry",
-    desc: "Koleksi gerakan tarian R15/R6 sinkron dan berbagai gaya gendong interaktif untuk seru-seruan bareng teman.",
+    desc: "Koleksi gerakan tarian R15/R6 sinkron serta beragam gaya gendong interaktif untuk momen seru bersama teman.",
   },
   {
     icon: Headphones,
     accent: "#44D298",
+    bg: "/images/cards/bg_liquid_glass_aurora.png",
     title: "Hangout & Night Vibes",
-    desc: "Suasana club malam modern dengan tema Dark/Light iOS-smooth, avatar spotlight, dan interaksi sosial real-time.",
+    desc: "Atmosfer club malam eksklusif dengan tema Dark Matte & Pearl Alabaster iOS-smooth serta avatar spotlight.",
   },
   {
     icon: Crown,
-    accent: "#F2925C",
+    accent: "#28CD64",
+    bg: "/images/cards/bg_emerald_carbon_luxury.png",
     title: "VIP Gratis & VVIP Eksklusif",
-    desc: "Member Komunitas NSS otomatis mendapat badge VIP gratis, serta pilihan VVIP permanen untuk fitur kustom penuh.",
+    desc: "Anggota Komunitas NSS otomatis memperoleh badge VIP gratis, ditambah akses penuh VVIP bagi pendukung setia.",
   },
   {
     icon: Radio,
-    accent: "#967DFF",
+    accent: "#FF2A38",
+    bg: "/images/cards/bg_crimson_velvet_crystal.png",
     title: "Event & Broadcast Global",
-    desc: "Pengumuman langsung lintas server, papan peringkat Top Donate & Top Like non-staff, serta notifikasi apresiasi live.",
+    desc: "Siaran pengumuman resmi lintas server, papan peringkat Top Donate & Top Like non-staff, serta notifikasi live.",
   },
 ];
 
 const NSS_RULES = [
   {
     num: "01",
+    bg: "/images/cards/bg_chrome_gothic_chains.png",
+    accent: "#967DFF",
     title: "KEANGGOTAAN & IDENTITAS KOMUNITAS",
     items: [
       {
-        label: "Gabung Komunitas Resmi",
-        text: "Bergabung ke Komunitas Roblox Nightfall Silent Slaughter (Group #1101887130) otomatis mengaktifkan benefit VIP Komunitas gratis selama menjadi anggota.",
+        label: "Komunitas Resmi",
+        text: "Bergabung ke Komunitas Roblox Nightfall Silent Slaughter (Group #1101887130) otomatis mengaktifkan benefit VIP Komunitas gratis.",
       },
       {
-        label: "Hormati Identitas & Jabatan",
-        text: "Dilarang keras mengaku sebagai Staff (Developer, Founder, Moderator, Admin, atau Guard) atau meniru identitas pengelola resmi NSS.",
+        label: "Hormati Jabatan Staff",
+        text: "Dilarang keras mengaku sebagai Staff (Developer, Founder, Moderator, Admin, atau Guard) maupun meniru identitas pengelola resmi NSS.",
       },
       {
-        label: "Kepatuhan Akun",
-        text: "Setiap pemain bertanggung jawab penuh atas akun dan aktivitasnya selama berada di dalam map maupun komunitas.",
+        label: "Tanggung Jawab Akun",
+        text: "Setiap pemain bertanggung jawab penuh atas akun, perilaku, serta seluruh aktivitasnya di dalam map maupun komunitas.",
       },
     ],
   },
   {
     num: "02",
+    bg: "/images/cards/bg_starlight_nebula_chrome.png",
+    accent: "#1EC8EB",
     title: "ETIKA, SIKAP & KENYAMANAN BERSAMA",
     items: [
       {
         label: "Saling Menghargai",
-        text: "Wajib menjaga sopan santun, merangkul pemain baru, dan menciptakan suasana nongkrong yang ramah serta inklusif.",
+        text: "Wajib menjaga tutur kata, merangkul pemain baru, dan menciptakan atmosfer hangout yang elegan, hangat, serta inklusif.",
       },
       {
-        label: "Anti-Drama & Toxic",
-        text: "Dilarang memprovokasi keributan, bullying, pelecehan, ujaran kebencian, SARA, maupun menyebarkan privasi pemain lain.",
+        label: "Tanpa Drama & Toxic",
+        text: "Dilarang memprovokasi keributan, bullying, pelecehan, ujaran kebencian, SARA, ataupun menyebarkan privasi pemain lain.",
       },
       {
-        label: "Batasan Konten",
-        text: "Semua pesan chat, Custom Title, dan interaksi wajib mematuhi Standar Komunitas Roblox (bebas NSFW dan kata kasar).",
+        label: "Standar Komunitas Roblox",
+        text: "Seluruh obrolan, Custom Title, dan interaksi wajib mematuhi aturan resmi Roblox (bebas NSFW dan kata kasar).",
       },
     ],
   },
   {
     num: "03",
+    bg: "/images/cards/bg_emerald_carbon_luxury.png",
+    accent: "#28CD64",
     title: "ATURAN BERMAIN, AUDIO & FAIR PLAY",
     items: [
       {
         label: "Anti-Cheat & Exploit",
-        text: "Penggunaan script ilegal, exploit, bug abuse, atau alat pihak ketiga yang mengganggu server akan langsung ditindak tegas.",
+        text: "Penggunaan script ilegal, exploit, bug abuse, atau aplikasi pihak ketiga yang merusak kenyamanan server langsung ditindak tegas.",
       },
       {
         label: "Audio & Musik Tertib",
-        text: "Dilarang menyalahgunakan request Audio ID yang bising ekstrem, melanggar hak cipta berat, atau mengganggu kenyamanan pemain lain.",
+        text: "Dilarang menyalahgunakan request Audio ID yang bising ekstrem atau mengganggu kenyamanan seluruh pemain di server.",
       },
       {
-        label: "Tanpa Promosi Luar",
-        text: "Dilarang melakukan spam, promosi server/map lain, atau membagikan tautan luar di dalam chat permainan.",
+        label: "Bebas Spam & Promosi",
+        text: "Dilarang melakukan spam chat, mempromosikan server lain, atau menyebarkan tautan eksternal di dalam permainan.",
       },
     ],
   },
   {
     num: "04",
+    bg: "/images/cards/bg_crimson_velvet_crystal.png",
+    accent: "#FF2A38",
     title: "SISTEM PERINGATAN & SANKSI STAFF",
     items: [
       {
-        label: "Peringatan Bertahap (Warn / Freeze / Jail)",
-        text: "Pelanggaran ringan akan diberikan Warn tercatat, pembatasan gerak sementara, atau pembinaan langsung oleh Staff bertugas.",
+        label: "Peringatan Bertahap",
+        text: "Pelanggaran ringan diberikan Warn tercatat, pembatasan gerak sementara (Freeze/Jail), atau pembinaan langsung oleh Staff bertugas.",
       },
       {
         label: "Kick & Ban Resmi",
-        text: "Pelanggaran berulang atau berat (Exploit, SARA, pelecehan, penghinaan berat) dikenakan Kick hingga Ban temporer/permanen lintas server.",
+        text: "Pelanggaran berulang atau berat (Exploit, SARA, pelecehan, penghinaan berat) dikenakan Kick hingga Ban resmi lintas server.",
       },
       {
-        label: "Transparansi Audit",
-        text: "Seluruh tindakan moderasi Staff tercatat di Audit Trail sistem web NSS demi menjaga keadilan dan mencegah penyalahgunaan wewenang.",
+        label: "Audit Transparan",
+        text: "Seluruh tindakan moderasi Staff tercatat permanen di Audit Trail Web Control NSS demi keadilan dan integritas komunitas.",
       },
     ],
   },
@@ -186,10 +204,10 @@ const NSS_RULES = [
 
 const JOIN_REQUIREMENTS = [
   "Memiliki akun Roblox aktif dan mematuhi seluruh Standar Komunitas Roblox.",
-  "Menjaga sikap ramah, sportif, saling menghargai, serta bebas drama maupun toxic.",
-  "Bergabung ke Komunitas Roblox Nightfall Silent Slaughter untuk menikmati VIP gratis.",
-  "Siap mengikuti aturan map serta menghormati keputusan Staff yang sedang bertugas.",
-  "Tidak menggunakan exploit, cheat, atau melakukan spam di dalam server.",
+  "Menjunjung tinggi sikap ramah, berkelas, saling menghormati, serta bebas drama.",
+  "Bergabung ke Komunitas Roblox Nightfall Silent Slaughter untuk membuka VIP gratis.",
+  "Siap mengikuti aturan map dan menghormati keputusan jajaran Staff yang bertugas.",
+  "Menjaga fair play tanpa exploit, cheat, ataupun spam di dalam server.",
 ];
 
 function SectionHeader({
@@ -204,23 +222,28 @@ function SectionHeader({
   subtitle?: string;
 }) {
   return (
-    <div className="mb-7 flex flex-col items-center text-center">
-      <span className="inline-flex items-center gap-2 rounded-full border border-[var(--nss-border-strong)] bg-[var(--nss-surface)] px-3.5 py-1 font-mono-num text-[11px] font-semibold uppercase tracking-[0.18em] text-[#967DFF]">
+    <motion.div
+      initial={{ opacity: 0, y: 22, filter: "blur(6px)" }}
+      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      viewport={{ once: true, amount: 0.35 }}
+      transition={{ duration: 0.7, ease: LUXURY_EASE }}
+      className="mb-8 flex flex-col items-center text-center"
+    >
+      <span className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--nss-border-strong)] bg-[var(--nss-surface)] px-3.5 py-1 font-mono-num text-[10.5px] font-semibold uppercase tracking-[0.24em] text-[#EEC05C]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#EEC05C]" />
         {eyebrow}
       </span>
-      <h2 className="mt-3.5 font-display text-2xl font-extrabold tracking-[-0.03em] sm:text-4xl">
+      <h2 className="mt-4 font-luxury text-2xl font-bold tracking-[0.02em] sm:text-4xl">
         {title}{" "}
-        <span className="bg-gradient-to-r from-[#967DFF] via-[#5CA0FF] to-[#44D298] bg-clip-text text-transparent">
-          {accent}
-        </span>
+        <span className="nss-luxury-text">{accent}</span>
       </h2>
-      <div className="mt-3.5 h-[2px] w-16 rounded-full bg-gradient-to-r from-transparent via-[#967DFF] to-transparent" />
+      <div className="mt-4 h-[1.5px] w-24 bg-gradient-to-r from-transparent via-[#EEC05C]/80 to-transparent" />
       {subtitle && (
-        <p className="mt-3.5 max-w-2xl text-xs leading-relaxed text-[var(--nss-text-muted)] sm:text-sm">
+        <p className="mt-4 max-w-2xl text-xs leading-relaxed text-[var(--nss-text-muted)] sm:text-sm">
           {subtitle}
         </p>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -240,6 +263,13 @@ export function BentoLanding({
   const [lbTab, setLbTab] = useState<"donate" | "like">("donate");
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [devLoading, setDevLoading] = useState(false);
+  const [introVisible, setIntroVisible] = useState(true);
+
+  // Brief cinematic opening curtain on initial page visit
+  useEffect(() => {
+    const timer = setTimeout(() => setIntroVisible(false), 780);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Realtime Supabase subscription + periodic portfolio refresh
   useEffect(() => {
@@ -287,11 +317,11 @@ export function BentoLanding({
     };
   }, []);
 
-  // Scroll-spy for active navbar section indicator
+  // Scroll-spy for active navbar highlight
   useEffect(() => {
     const ids = NAV_LINKS.map((l) => l.id);
     const onScroll = () => {
-      const y = window.scrollY + 140;
+      const y = window.scrollY + 160;
       let current = "home";
       for (const id of ids) {
         const el = document.getElementById(id);
@@ -333,37 +363,63 @@ export function BentoLanding({
 
   return (
     <div className="relative min-h-screen overflow-x-hidden nss-grid-bg">
-      {/* Subtle Top Ambient Halo */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 h-[480px] opacity-55 dark:opacity-45"
-        style={{
-          background:
-            "radial-gradient(58% 52% at 50% 0%, rgba(150,125,255,0.16) 0%, rgba(92,160,255,0.06) 42%, transparent 75%)",
-        }}
-      />
+      {/* ================================================================== */}
+      {/* CINEMATIC LUXURY OPENING REVEAL                                    */}
+      {/* ================================================================== */}
+      <AnimatePresence>
+        {introVisible && (
+          <motion.div
+            key="nss-intro-curtain"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.55, ease: LUXURY_EASE } }}
+            onClick={() => setIntroVisible(false)}
+            className="fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-[#09090b]"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.86, filter: "blur(8px)" }}
+              animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+              exit={{ opacity: 0, scale: 1.06, filter: "blur(6px)" }}
+              transition={{ duration: 0.55, ease: LUXURY_EASE }}
+              className="flex flex-col items-center gap-4 text-center"
+            >
+              <div className="h-24 w-24 overflow-hidden rounded-full border border-[#EEC05C]/45 bg-black p-1 shadow-[0_0_55px_rgba(92,160,255,0.35)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/nss-emblem.jpg"
+                  alt="NSS"
+                  className="h-full w-full rounded-full object-cover"
+                />
+              </div>
+              <p className="font-luxury text-lg font-bold tracking-[0.26em] text-white/95">
+                NIGHTFALL SILENT SLAUGHTER
+              </p>
+              <div className="h-[1px] w-28 bg-gradient-to-r from-transparent via-[#EEC05C] to-transparent" />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ================================================================== */}
-      {/* STICKY FLOATING GLASS NAVBAR WITH SCROLL-SPY                       */}
+      {/* STICKY FLOATING SHARP-LUXURY NAVBAR                                */}
       {/* ================================================================== */}
-      <header className="sticky top-0 z-40 px-4 pt-4 sm:px-6">
-        <div className="mx-auto flex max-w-[1260px] items-center justify-between rounded-2xl border border-[var(--nss-border)] bg-[var(--nss-surface)]/85 px-4 py-2.5 backdrop-blur-xl shadow-xs">
+      <header className="fixed inset-x-0 top-0 z-40 px-4 pt-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-[1260px] items-center justify-between rounded-[10px] border border-[var(--nss-border)] bg-[var(--nss-surface)]/82 px-4 py-2.5 backdrop-blur-xl shadow-md">
           <a href="#home" className="group flex items-center gap-3">
-            <div className="relative h-10 w-10 shrink-0 rounded-full bg-black p-[1.5px] ring-1 ring-[var(--nss-border-strong)] transition-transform duration-200 group-hover:scale-105">
+            <div className="relative h-9 w-9 shrink-0 rounded-full bg-black p-[1.5px] ring-1 ring-[var(--nss-border-strong)] transition-transform duration-300 group-hover:scale-105">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/nss-emblem.jpg"
-                alt="Nightfall Silent Slaughter Crest"
+                alt="NSS Crest"
                 className="h-full w-full rounded-full object-cover"
               />
               <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#44D298] ring-2 ring-[var(--nss-surface)]" />
             </div>
             <div className="hidden sm:block">
-              <p className="font-display text-sm font-bold leading-none tracking-tight">
-                Nightfall Silent Slaughter
+              <p className="font-luxury text-xs font-bold leading-none tracking-[0.12em]">
+                NIGHTFALL SILENT SLAUGHTER
               </p>
-              <p className="mt-1 font-mono-num text-[10px] tracking-wider text-[var(--nss-text-muted)]">
-                NSS PORTFOLIO &amp; MAP CONTROL
+              <p className="mt-1 font-mono-num text-[10px] tracking-[0.14em] text-[var(--nss-text-muted)]">
+                OFFICIAL PORTFOLIO · MAP CONTROL
               </p>
             </div>
           </a>
@@ -375,9 +431,9 @@ export function BentoLanding({
                 <a
                   key={item.id}
                   href={`#${item.id}`}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`rounded-[6px] px-3 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200 ${
                     isActive
-                      ? "bg-[#967DFF]/15 text-[#967DFF]"
+                      ? "border border-[#EEC05C]/30 bg-[#EEC05C]/12 text-[#EEC05C]"
                       : "text-[var(--nss-text-muted)] hover:bg-[var(--nss-inset)] hover:text-[var(--nss-text)]"
                   }`}
                 >
@@ -392,7 +448,7 @@ export function BentoLanding({
             {initialUser ? (
               <Link
                 href="/dashboard"
-                className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--nss-accent-btn-bg)] px-3.5 text-xs font-semibold text-[var(--nss-accent-btn-fg)] transition-opacity hover:opacity-90"
+                className="nss-btn-sheen inline-flex h-9 items-center gap-2 rounded-[7px] bg-[var(--nss-accent-btn-bg)] px-3.5 text-xs font-semibold text-[var(--nss-accent-btn-fg)]"
               >
                 <Terminal className="h-3.5 w-3.5" />
                 <span>Command Center</span>
@@ -408,325 +464,331 @@ export function BentoLanding({
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-[1260px] space-y-20 px-4 pb-16 pt-6 sm:px-6">
-        {/* ================================================================ */}
-        {/* SECTION 1: HERO PORTFOLIO BENTO (#home)                          */}
-        {/* ================================================================ */}
-        <section id="home" className="scroll-mt-24">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* Hero Main Card (8 Cols) */}
-            <BentoCard className="lg:col-span-8 p-6 sm:p-8" delay={0.02}>
-              <div className="flex h-full flex-col justify-between gap-7">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] px-3 py-1 text-[11px] font-medium">
-                      <span className="relative flex h-2 w-2">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#44D298] opacity-75" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#44D298]" />
-                      </span>
-                      <span>Official Roblox Experience &amp; Community Portfolio</span>
-                    </span>
-                    <span className="rounded-full border border-[var(--nss-border)] px-2.5 py-1 font-mono-num text-[11px] text-[var(--nss-text-muted)]">
-                      EST. {portfolio.foundedDate}
-                    </span>
-                  </div>
+      {/* ================================================================== */}
+      {/* SECTION 1: FULL-BLEED HORIZONTAL THUMBNAIL HERO (#home)            */}
+      {/* ================================================================== */}
+      <section
+        id="home"
+        className="relative flex min-h-[92vh] w-full flex-col justify-end overflow-hidden border-b border-[var(--nss-border)] pt-24 pb-12"
+      >
+        {/* Full-Bleed Horizontal NSS Crowned Banner Background */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-[#05060a]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/nss-banner.jpg"
+            alt=""
+            className="h-full w-full object-cover object-center opacity-58 scale-[1.03] transition-transform duration-1000"
+          />
+          {/* Deep Luxury Obsidian Vignettes */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#08090d]/85 via-[#08090d]/45 to-[var(--nss-canvas)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_18%,rgba(6,7,10,0.88)_100%)]" />
+        </div>
 
-                  {/* Floating Emblem + Official Crowned Banner */}
-                  <div className="relative mt-5 flex flex-col items-center gap-4 overflow-hidden rounded-2xl border border-white/10 bg-[#05060a] px-5 py-6 sm:flex-row sm:px-7">
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 opacity-60"
-                      style={{
-                        background:
-                          "radial-gradient(55% 80% at 25% 50%, rgba(92,160,255,0.28) 0%, rgba(150,125,255,0.14) 45%, transparent 80%)",
-                      }}
-                    />
+        <div className="relative z-10 mx-auto w-full max-w-[1260px] px-4 sm:px-6">
+          {/* Centerpiece Hero Content */}
+          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.85, delay: 0.25, ease: LUXURY_EASE }}
+              className="animate-nss-float h-24 w-24 rounded-full border-2 border-[#EEC05C]/50 bg-black/90 p-1 shadow-[0_0_55px_rgba(92,160,255,0.38)] sm:h-28 sm:w-28"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/nss-emblem.jpg"
+                alt="Nightfall Silent Slaughter Crest"
+                className="h-full w-full rounded-full object-cover"
+              />
+            </motion.div>
 
-                    <div className="animate-nss-float relative z-10 h-24 w-24 shrink-0 rounded-full border-2 border-[#5CA0FF]/45 bg-black p-1 shadow-[0_0_38px_rgba(92,160,255,0.28)] sm:h-28 sm:w-28">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src="/images/nss-emblem.jpg"
-                        alt="NSS Wolf Emblem"
-                        className="h-full w-full rounded-full object-cover"
-                      />
-                    </div>
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.36, ease: LUXURY_EASE }}
+              className="mt-6 inline-flex items-center gap-2.5 rounded-[6px] border border-white/15 bg-black/55 px-3.5 py-1.5 font-mono-num text-[11px] font-medium tracking-[0.18em] text-white/90 backdrop-blur-md"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#44D298] opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#44D298]" />
+              </span>
+              <span>EST. {portfolio.foundedDate} · OFFICIAL ROBLOX EXPERIENCE</span>
+            </motion.div>
 
-                    <div className="relative z-10 flex-1">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src="/images/nss-banner.jpg"
-                        alt="Nightfall Silent Slaughter Banner"
-                        className="mx-auto max-h-[145px] w-full object-contain sm:mx-0 sm:max-h-[155px]"
-                      />
-                    </div>
-                  </div>
+            <motion.h1
+              initial={{ opacity: 0, y: 22, filter: "blur(6px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              transition={{ duration: 0.85, delay: 0.46, ease: LUXURY_EASE }}
+              className="mt-5 font-luxury text-4xl font-extrabold leading-[1.08] tracking-[0.04em] text-white drop-shadow-[0_6px_30px_rgba(0,0,0,0.85)] sm:text-6xl"
+            >
+              <span className="nss-luxury-text">NIGHTFALL</span>{" "}
+              <span className="text-white">SILENT SLAUGHTER</span>
+            </motion.h1>
 
-                  <div className="mt-6">
-                    <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.22em] text-[#967DFF]">
-                      Solidaritas · Estetika · Dominasi
-                    </p>
-                    <h1 className="mt-2 font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-4xl">
-                      Nightfall Silent Slaughter.{" "}
-                      <span className="text-[var(--nss-text-muted)]">
-                        Komunitas &amp; Pengalaman Malam Terbaik di Roblox.
-                      </span>
-                    </h1>
-                    <p className="mt-3.5 max-w-2xl text-sm leading-relaxed text-[var(--nss-text-muted)]">
-                      Tempat berkumpul, menikmati musik Auto-DJ, berkreasi dengan 20 Animasi
-                      Title, hingga bersosialisasi dalam satu ekosistem rapi yang dikelola langsung
-                      oleh jajaran Staff terverifikasi secara real-time.
-                    </p>
-                  </div>
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.56, ease: LUXURY_EASE }}
+              className="mt-3 font-mono-num text-xs font-semibold uppercase tracking-[0.34em] text-[#EEC05C] sm:text-sm"
+            >
+              Solidaritas · Estetika · Dominasi
+            </motion.p>
 
-                  <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                    <a
-                      href={NSS_EXPERIENCE.playUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--nss-accent-btn-bg)] px-5 text-xs font-semibold text-[var(--nss-accent-btn-fg)] transition-opacity hover:opacity-92 active:scale-[0.98]"
-                    >
-                      <Gamepad2 className="h-4 w-4" />
-                      <span>Mainkan Map NSS</span>
-                      <ExternalLink className="h-3.5 w-3.5 opacity-75" />
-                    </a>
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.64, ease: LUXURY_EASE }}
+              className="mt-4 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-[15px]"
+            >
+              Ruang hangout malam dan pengalaman sosial kelas atas di Roblox — memadukan atmosfer
+              club mewah, musik Auto-DJ lintas server, 20 Animasi Title 12 FPS, serta tata kelola
+              Staff real-time secara penuh.
+            </motion.p>
 
-                    <a
-                      href="#about"
-                      className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] px-4 text-xs font-semibold transition-colors hover:border-[var(--nss-text-muted)]"
-                    >
-                      <span>Jelajahi Portofolio</span>
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    </a>
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.74, ease: LUXURY_EASE }}
+              className="mt-7 flex flex-wrap items-center justify-center gap-3"
+            >
+              <a
+                href={NSS_EXPERIENCE.playUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="nss-btn-sheen inline-flex h-12 items-center gap-2.5 rounded-[8px] bg-white px-6 text-xs font-bold tracking-wide text-[#0d0d0f] shadow-[0_12px_35px_-8px_rgba(255,255,255,0.45)]"
+              >
+                <Gamepad2 className="h-4 w-4" />
+                <span>Mainkan Map NSS</span>
+                <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+              </a>
 
-                    {initialUser ? (
-                      <Link
-                        href="/dashboard"
-                        className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#967DFF]/45 bg-[#967DFF]/12 px-4 text-xs font-semibold text-[#967DFF] transition-colors hover:bg-[#967DFF]/20"
-                      >
-                        <Terminal className="h-3.5 w-3.5" />
-                        <span>Dashboard (@{initialUser.username})</span>
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setLoginModalOpen(true)}
-                        className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#967DFF]/40 bg-[#967DFF]/10 px-4 text-xs font-semibold text-[#967DFF] transition-colors hover:bg-[#967DFF]/18"
-                      >
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        <span>Portal Staff</span>
-                      </button>
-                    )}
+              <a
+                href="#staff"
+                className="nss-btn-sheen inline-flex h-12 items-center gap-2 rounded-[8px] border border-white/25 bg-black/55 px-5 text-xs font-semibold tracking-wide text-white backdrop-blur-md hover:border-[#EEC05C]/60"
+              >
+                <span>Lihat Struktur Staff</span>
+                <ArrowDown className="h-3.5 w-3.5" />
+              </a>
 
-                    {allowLocalDevLogin && !initialUser && (
-                      <button
-                        type="button"
-                        onClick={handleLocalDevPreview}
-                        disabled={devLoading}
-                        className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--nss-border)] px-3 text-[11px] font-semibold text-[var(--nss-text-muted)]"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>{devLoading ? "..." : "Dev Preview"}</span>
-                      </button>
-                    )}
-                  </div>
+              {initialUser ? (
+                <Link
+                  href="/dashboard"
+                  className="nss-btn-sheen inline-flex h-12 items-center gap-2 rounded-[8px] border border-[#EEC05C]/50 bg-[#EEC05C]/15 px-5 text-xs font-semibold text-[#EEC05C] backdrop-blur-md"
+                >
+                  <Terminal className="h-3.5 w-3.5" />
+                  <span>Command Center (@{initialUser.username})</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setLoginModalOpen(true)}
+                  className="nss-btn-sheen inline-flex h-12 cursor-pointer items-center gap-2 rounded-[8px] border border-[#967DFF]/50 bg-[#967DFF]/18 px-5 text-xs font-semibold text-white backdrop-blur-md hover:border-[#967DFF]"
+                >
+                  <ShieldCheck className="h-4 w-4 text-[#C4B5FD]" />
+                  <span>Portal Staff (Login Roblox)</span>
+                </button>
+              )}
+
+              {allowLocalDevLogin && !initialUser && (
+                <button
+                  type="button"
+                  onClick={handleLocalDevPreview}
+                  disabled={devLoading}
+                  className="nss-btn-sheen inline-flex h-12 cursor-pointer items-center gap-1.5 rounded-[8px] border border-white/20 bg-black/50 px-4 text-xs font-semibold text-white/80 backdrop-blur-md"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{devLoading ? "..." : "Dev Preview"}</span>
+                </button>
+              )}
+            </motion.div>
+          </div>
+
+          {/* Below-Hero Live Telemetry Bento Strip (Sharp-Luxury Cards with Dark Imagery) */}
+          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-12">
+            <BentoCard
+              className="md:col-span-5 p-5"
+              bgImage="/images/cards/bg_liquid_glass_aurora.png"
+              bgOpacity={0.22}
+              accentColor="#44D298"
+              delay={0.08}
+              scrollReveal={false}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Activity className="h-4 w-4 text-[#44D298]" />
+                  <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--nss-text-muted)]">
+                    Live Server Pulse
+                  </span>
                 </div>
-
-                {/* Compact Live Ecosystem Trust Strip */}
-                <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--nss-border)] pt-5 sm:grid-cols-3">
-                  {[
-                    {
-                      icon: Users,
-                      title: "Komunitas Resmi Roblox",
-                      sub: `Group #${NSS_EXPERIENCE.groupId}`,
-                    },
-                    {
-                      icon: ShieldCheck,
-                      title: `${portfolio.staffMembers.length} Staff Terverifikasi`,
-                      sub: "Sinkron langsung dari Map",
-                    },
-                    {
-                      icon: Zap,
-                      title: "Kontrol Web Real-Time",
-                      sub: "Open Cloud + Supabase",
-                    },
-                  ].map((feat) => (
-                    <div
-                      key={feat.title}
-                      className="flex items-center gap-3 rounded-xl nss-inset px-3.5 py-2.5"
-                    >
-                      <feat.icon className="h-4 w-4 shrink-0 text-[#967DFF]" />
-                      <div>
-                        <p className="text-xs font-semibold leading-tight">{feat.title}</p>
-                        <p className="mt-0.5 font-mono-num text-[10px] text-[var(--nss-text-muted)]">
-                          {feat.sub}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] px-2 py-0.5 font-mono-num text-[10px]">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      portfolio.bridgeConnected ? "bg-[#44D298]" : "bg-[#EEC05C]"
+                    }`}
+                  />
+                  {portfolio.bridgeConnected ? "LIVE SYNC" : "STANDBY"}
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2.5">
+                <div className="rounded-[7px] nss-inset p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-[var(--nss-text-muted)]">
+                    Online
+                  </p>
+                  <p className="mt-1 font-mono-num text-2xl font-bold">
+                    {portfolio.onlinePlayers}
+                  </p>
+                </div>
+                <div className="rounded-[7px] nss-inset p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-[var(--nss-text-muted)]">
+                    Server
+                  </p>
+                  <p className="mt-1 font-mono-num text-2xl font-bold">
+                    {portfolio.activeServers}
+                  </p>
+                </div>
+                <div className="rounded-[7px] nss-inset p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-[var(--nss-text-muted)]">
+                    Member
+                  </p>
+                  <p className="mt-1 font-mono-num text-2xl font-bold text-[#44D298]">
+                    {portfolio.groupMemberCount ?? "—"}
+                  </p>
                 </div>
               </div>
             </BentoCard>
 
-            {/* Right Bento Stack: Live Server Pulse + Auto-DJ Live (4 Cols) */}
-            <div className="flex flex-col gap-4 lg:col-span-4">
-              <BentoCard className="flex-1 p-5" delay={0.07}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-[#44D298]" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--nss-text-muted)]">
-                      Live Server Pulse
-                    </span>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nss-border)] bg-[var(--nss-inset)] px-2.5 py-0.5 font-mono-num text-[10px]">
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        portfolio.bridgeConnected ? "bg-[#44D298]" : "bg-[#EEC05C]"
-                      }`}
-                    />
-                    {portfolio.bridgeConnected ? "LIVE SYNC" : "STANDBY"}
+            <BentoCard
+              className="md:col-span-4 p-5"
+              bgImage="/images/cards/bg_starlight_nebula_chrome.png"
+              bgOpacity={0.26}
+              accentColor="#967DFF"
+              delay={0.14}
+              scrollReveal={false}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Disc3 className="h-4 w-4 animate-spin text-[#967DFF] [animation-duration:7s]" />
+                  <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--nss-text-muted)]">
+                    Club Auto-DJ Live
                   </span>
                 </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl nss-inset p-4">
-                    <div className="flex items-center gap-1.5 text-[11px] text-[var(--nss-text-muted)]">
-                      <Users className="h-3.5 w-3.5" />
-                      <span>Pemain Online</span>
-                    </div>
-                    <p className="mt-2 font-mono-num text-3xl font-bold tracking-tight">
-                      {portfolio.onlinePlayers}
-                    </p>
-                  </div>
-
-                  <div className="rounded-2xl nss-inset p-4">
-                    <div className="flex items-center gap-1.5 text-[11px] text-[var(--nss-text-muted)]">
-                      <Server className="h-3.5 w-3.5" />
-                      <span>Server Aktif</span>
-                    </div>
-                    <p className="mt-2 font-mono-num text-3xl font-bold tracking-tight">
-                      {portfolio.activeServers}
-                    </p>
-                  </div>
+                <div className="flex h-4 items-end gap-[3px]">
+                  <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#967DFF] animate-eq-1" />
+                  <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#5CA0FF] animate-eq-2" />
+                  <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#44D298] animate-eq-3" />
+                  <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#EEC05C] animate-eq-4" />
+                  <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#FF2A38] animate-eq-5" />
                 </div>
+              </div>
+              <div className="mt-4 rounded-[7px] nss-inset p-3.5">
+                <p className="truncate font-display text-sm font-bold tracking-tight">
+                  {portfolio.nowPlaying?.title || "Nightfall Midnight Pulse"}
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-[var(--nss-text-muted)]">
+                  {portfolio.nowPlaying?.artist || "NSS Server Auto-DJ"} ·{" "}
+                  {portfolio.nowPlaying?.collectionName || "Electro Club & Dance"}
+                </p>
+              </div>
+            </BentoCard>
 
-                <div className="mt-4">
-                  <div className="flex items-center justify-between text-[11px] text-[var(--nss-text-muted)]">
-                    <span>Kapasitas Live Club</span>
-                    <span className="font-mono-num">
-                      {portfolio.onlinePlayers} / {Math.max(1, portfolio.activeServers) * 50}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--nss-inset)]">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#967DFF] via-[#5CA0FF] to-[#44D298] transition-all duration-500"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.max(
-                            8,
-                            (portfolio.onlinePlayers /
-                              (Math.max(1, portfolio.activeServers) * 50)) *
-                              100
-                          )
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between rounded-xl nss-inset px-3.5 py-2.5 text-xs">
-                  <span className="text-[var(--nss-text-muted)]">Komunitas Roblox</span>
-                  <span className="font-mono-num font-bold text-[#44D298]">
-                    {portfolio.groupMemberCount !== null
-                      ? `${portfolio.groupMemberCount.toLocaleString("id-ID")} Member`
-                      : "Aktif"}
-                  </span>
-                </div>
-              </BentoCard>
-
-              <BentoCard className="p-5" delay={0.12}>
+            <BentoCard
+              className="md:col-span-3 p-5"
+              bgImage="/images/cards/bg_royal_obsidian_gold.png"
+              bgOpacity={0.26}
+              accentColor="#EEC05C"
+              delay={0.2}
+              scrollReveal={false}
+            >
+              <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Disc3 className="h-4 w-4 animate-spin text-[#967DFF] [animation-duration:7s]" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--nss-text-muted)]">
-                      Club Auto-DJ Live
+                  <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--nss-text-muted)]">
+                    Identitas NSS
+                  </span>
+                  <Crown className="h-4 w-4 text-[#EEC05C]" />
+                </div>
+                <div className="mt-3 space-y-1.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--nss-text-muted)]">Staff Aktif</span>
+                    <span className="font-mono-num font-bold">{portfolio.staffMembers.length}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--nss-text-muted)]">Berdiri Sejak</span>
+                    <span className="font-mono-num font-bold text-[#EEC05C]">
+                      {portfolio.foundedDate}
                     </span>
                   </div>
-                  <div className="flex h-4 items-end gap-[3px]">
-                    <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#967DFF] animate-eq-1" />
-                    <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#5CA0FF] animate-eq-2" />
-                    <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#44D298] animate-eq-3" />
-                    <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#EEC05C] animate-eq-4" />
-                    <span className="h-full w-[2.5px] origin-bottom rounded-full bg-[#F2925C] animate-eq-5" />
-                  </div>
-                </div>
-
-                <div className="mt-4 rounded-2xl nss-inset p-4">
-                  <p className="truncate font-display text-base font-bold tracking-tight">
-                    {portfolio.nowPlaying?.title || "Nightfall Midnight Pulse"}
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-[var(--nss-text-muted)]">
-                    {portfolio.nowPlaying?.artist || "NSS Server Auto-DJ"} ·{" "}
-                    {portfolio.nowPlaying?.collectionName || "Electro Club & Dance"}
-                  </p>
-                  <div className="mt-3 flex items-center justify-between border-t border-[var(--nss-border)] pt-2.5 text-[11px] text-[var(--nss-text-muted)]">
-                    <span>DJ: {portfolio.nowPlaying?.playedBy || "Auto-DJ"}</span>
-                    <span className="font-mono-num">
-                      Queue: {portfolio.nowPlaying?.queueCount ?? 2}
+                  <div className="flex justify-between">
+                    <span className="text-[var(--nss-text-muted)]">Group ID</span>
+                    <span className="font-mono-num font-semibold">
+                      #{NSS_EXPERIENCE.groupId}
                     </span>
                   </div>
                 </div>
-              </BentoCard>
-            </div>
+              </div>
+            </BentoCard>
           </div>
-        </section>
+        </div>
+      </section>
 
+      {/* ================================================================== */}
+      {/* MAIN CONTENT SECTIONS WITH STAGGERED LUXURY SCROLL REVEALS         */}
+      {/* ================================================================== */}
+      <main className="relative z-10 mx-auto max-w-[1260px] space-y-24 px-4 pb-16 pt-20 sm:px-6">
         {/* ================================================================ */}
-        {/* SECTION 2: TENTANG KAMI — VISI, MISI & STATISTIK (#about)        */}
+        {/* SECTION 2: TENTANG KAMI — VISI, MISI & 4 STATISTIK (#about)      */}
         {/* ================================================================ */}
         <section id="about" className="scroll-mt-24">
           <SectionHeader
             eyebrow="Tentang Kami"
-            title="Siapa"
+            title="Filosofi &"
             accent="Nightfall Silent Slaughter"
-            subtitle="Komunitas dan pengalaman hangout malam modern di Roblox yang dibangun dengan dedikasi terhadap estetika, kenyamanan sosial, serta sistem tata kelola Staff yang profesional."
+            subtitle="Lebih dari sekadar tempat bermain — NSS hadir sebagai ruang hangout malam prestisius dengan estetika modern, fitur interaktif kelas atas, serta komunitas yang solid."
           />
 
-          {/* 2-Column Visi & Misi Bento Cards */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <BentoCard className="p-6 sm:p-7" delay={0.04}>
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#967DFF]/35 bg-[#967DFF]/12 font-display text-base font-extrabold text-[#967DFF]">
+            <BentoCard
+              className="p-6 sm:p-8"
+              bgImage="/images/cards/bg_royal_obsidian_gold.png"
+              bgOpacity={0.24}
+              accentColor="#EEC05C"
+              delay={0.05}
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-11 w-11 items-center justify-center rounded-[7px] border border-[#EEC05C]/40 bg-[#EEC05C]/12 font-luxury text-lg font-extrabold text-[#EEC05C]">
                   V
                 </div>
                 <div>
-                  <h3 className="font-display text-lg font-bold tracking-tight">Visi</h3>
-                  <p className="text-[11px] text-[var(--nss-text-muted)]">
-                    Arah &amp; Identitas Jangka Panjang NSS
+                  <h3 className="font-luxury text-xl font-bold tracking-wide">Visi</h3>
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-[var(--nss-text-muted)]">
+                    Arah &amp; Identitas Jangka Panjang
                   </p>
                 </div>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-[var(--nss-text-muted)]">
-                Menjadi komunitas dan ruang sosial malam paling solid, estetis, dan berkelas di
-                Roblox Indonesia — tempat setiap pemain merasakan kebersamaan yang sehat, musik
-                berkualitas, identitas visual eksklusif, serta pelayanan Staff yang adil dan
-                profesional.
+              <p className="mt-5 text-sm leading-relaxed text-[var(--nss-text-muted)]">
+                Menjadi komunitas dan destinasi hangout malam paling elegan, solid, dan berwibawa
+                di Roblox Indonesia — tempat setiap anggota merasakan kualitas visual kelas atas,
+                alunan musik club berkarakter, serta tata kelola Staff yang adil dan profesional.
               </p>
             </BentoCard>
 
-            <BentoCard className="p-6 sm:p-7" delay={0.08}>
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#5CA0FF]/35 bg-[#5CA0FF]/12 font-display text-base font-extrabold text-[#5CA0FF]">
+            <BentoCard
+              className="p-6 sm:p-8"
+              bgImage="/images/cards/bg_nss_electric_chrome.png"
+              bgOpacity={0.24}
+              accentColor="#5CA0FF"
+              delay={0.14}
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-11 w-11 items-center justify-center rounded-[7px] border border-[#5CA0FF]/40 bg-[#5CA0FF]/12 font-luxury text-lg font-extrabold text-[#5CA0FF]">
                   M
                 </div>
                 <div>
-                  <h3 className="font-display text-lg font-bold tracking-tight">Misi</h3>
-                  <p className="text-[11px] text-[var(--nss-text-muted)]">
-                    Komitmen Nyata Kami di Dalam Map
+                  <h3 className="font-luxury text-xl font-bold tracking-wide">Misi</h3>
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-[var(--nss-text-muted)]">
+                    Komitmen Nyata di Dalam Map
                   </p>
                 </div>
               </div>
-              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-[var(--nss-text-muted)] sm:text-[13px]">
+              <ul className="mt-5 space-y-2.5 text-xs leading-relaxed text-[var(--nss-text-muted)] sm:text-[13px]">
                 {NSS_MISSIONS.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5CA0FF]" />
@@ -737,150 +799,193 @@ export function BentoLanding({
             </BentoCard>
           </div>
 
-          {/* 4 Live Portfolio Stat Cards */}
+          {/* 4 Staggered Stat Cards */}
           <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <BentoCard className="p-5 text-center" delay={0.1}>
-              <div className="mx-auto inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--nss-text-muted)]">
-                <span className="h-2 w-2 rounded-full bg-[#44D298]" />
-                <span>Total Member</span>
-              </div>
-              <p className="mt-2 font-mono-num text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {portfolio.groupMemberCount !== null
-                  ? portfolio.groupMemberCount.toLocaleString("id-ID")
-                  : "—"}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--nss-text-muted)]">
-                Komunitas Roblox NSS
-              </p>
-            </BentoCard>
-
-            <BentoCard className="p-5 text-center" delay={0.13}>
-              <div className="mx-auto inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--nss-text-muted)]">
-                <Calendar className="h-3.5 w-3.5 text-[#EEC05C]" />
-                <span>Tanggal Berdiri</span>
-              </div>
-              <p className="mt-2 font-mono-num text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {portfolio.foundedDate}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--nss-text-muted)]">02 / 10 / 2025</p>
-            </BentoCard>
-
-            <BentoCard className="p-5 text-center" delay={0.16}>
-              <div className="mx-auto inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--nss-text-muted)]">
-                <Shield className="h-3.5 w-3.5 text-[#967DFF]" />
-                <span>Staff Aktif</span>
-              </div>
-              <p className="mt-2 font-mono-num text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {portfolio.staffMembers.length}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--nss-text-muted)]">
-                Sinkron Langsung Map
-              </p>
-            </BentoCard>
-
-            <BentoCard className="p-5 text-center" delay={0.19}>
-              <div className="mx-auto inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--nss-text-muted)]">
-                <Activity className="h-3.5 w-3.5 text-[#5CA0FF]" />
-                <span>Pemain Online</span>
-              </div>
-              <p className="mt-2 font-mono-num text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {portfolio.onlinePlayers}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--nss-text-muted)]">
-                {portfolio.activeServers} Server Aktif
-              </p>
-            </BentoCard>
+            {[
+              {
+                label: "Total Member",
+                val:
+                  portfolio.groupMemberCount !== null
+                    ? portfolio.groupMemberCount.toLocaleString("id-ID")
+                    : "—",
+                sub: "Komunitas Roblox NSS",
+                icon: Users,
+                color: "#44D298",
+                bg: "/images/cards/bg_emerald_carbon_luxury.png",
+              },
+              {
+                label: "Tanggal Berdiri",
+                val: portfolio.foundedDate,
+                sub: "02 / 10 / 2025",
+                icon: Calendar,
+                color: "#EEC05C",
+                bg: "/images/cards/bg_royal_obsidian_gold.png",
+              },
+              {
+                label: "Staff Aktif",
+                val: String(portfolio.staffMembers.length),
+                sub: "Sinkron Live dari Map",
+                icon: Shield,
+                color: "#FF2A38",
+                bg: "/images/cards/bg_crimson_velvet_crystal.png",
+              },
+              {
+                label: "Pemain Online",
+                val: String(portfolio.onlinePlayers),
+                sub: `${portfolio.activeServers} Server Aktif`,
+                icon: Activity,
+                color: "#1EC8EB",
+                bg: "/images/cards/bg_cyber_holo_grid.png",
+              },
+            ].map((st, idx) => (
+              <BentoCard
+                key={st.label}
+                className="p-5 text-center"
+                bgImage={st.bg}
+                bgOpacity={0.2}
+                accentColor={st.color}
+                delay={idx * 0.09}
+              >
+                <div className="mx-auto inline-flex items-center gap-1.5 font-mono-num text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[var(--nss-text-muted)]">
+                  <st.icon className="h-3.5 w-3.5" style={{ color: st.color }} />
+                  <span>{st.label}</span>
+                </div>
+                <p className="mt-2.5 font-mono-num text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  {st.val}
+                </p>
+                <p className="mt-1 text-[11px] text-[var(--nss-text-muted)]">{st.sub}</p>
+              </BentoCard>
+            ))}
           </div>
         </section>
 
         {/* ================================================================ */}
-        {/* SECTION 3: STRUKTUR ORGANISASI & STAFF SHOWCASE (#staff)         */}
+        {/* SECTION 3: STRUKTUR STAFF — 12 FPS ROBLOX STUDIO BADGES (#staff) */}
         {/* ================================================================ */}
         <section id="staff" className="scroll-mt-24">
           <SectionHeader
-            eyebrow="Tim Kami"
+            eyebrow="Jajaran Pengelola"
             title="Struktur"
             accent="Organisasi & Staff"
-            subtitle="Daftar resmi jajaran pengelola Nightfall Silent Slaughter yang tersinkronisasi otomatis langsung dari database map. Klik kartu Staff untuk melihat detail profil Roblox-nya."
+            subtitle="Tampilan Role Animasi 12 FPS & Background DisplayName disinkronkan 100% langsung dari Roblox Studio dan DataStore map NSS. Klik kartu Staff untuk detail lengkap."
           />
 
-          {/* Role Filter Pills */}
-          <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
+          {/* Interactive Sharp-Luxury Role Filter Bar */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.4 }}
+            transition={{ duration: 0.55, ease: LUXURY_EASE }}
+            className="mb-6 flex flex-wrap items-center justify-center gap-2"
+          >
             {ROLE_FILTERS.map((f) => {
               const active = staffFilter === f.level;
               const count = roleCounts[f.level] ?? 0;
-              const meta = f.level === "ALL" ? null : ROLES[f.level];
+              const sheet = f.level === "ALL" ? null : STUDIO_ROLE_SHEETS[f.level as 1 | 2 | 3 | 4 | 5];
               return (
                 <button
                   key={String(f.level)}
                   type="button"
                   onClick={() => setStaffFilter(f.level)}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all active:scale-95"
+                  className="nss-btn-sheen inline-flex cursor-pointer items-center gap-2 rounded-[7px] border px-3.5 py-2 text-xs font-semibold tracking-wide"
                   style={{
                     borderColor: active
-                      ? meta
-                        ? meta.color
+                      ? sheet
+                        ? sheet.accentGlow
                         : "var(--nss-border-strong)"
                       : "var(--nss-border)",
                     backgroundColor: active
-                      ? meta
-                        ? meta.bgDark
+                      ? sheet
+                        ? `${sheet.accentGlow}22`
                         : "var(--nss-accent-btn-bg)"
                       : "var(--nss-surface)",
                     color: active
-                      ? meta
-                        ? meta.color
+                      ? sheet
+                        ? sheet.top
                         : "var(--nss-accent-btn-fg)"
                       : "var(--nss-text-muted)",
                   }}
                 >
                   <span>{f.label}</span>
-                  <span className="rounded-md bg-black/15 px-1.5 py-0.5 font-mono-num text-[10px]">
+                  <span className="rounded-[4px] bg-black/20 px-1.5 py-0.5 font-mono-num text-[10px]">
                     {count}
                   </span>
                 </button>
               );
             })}
-          </div>
+          </motion.div>
 
-          {/* 4-Column Clickable Staff Cards Grid */}
+          {/* 4-Column Staggered Staff Cards with Authentic 12 FPS Studio Badges */}
           {filteredStaff.length === 0 ? (
             <BentoCard className="p-8 text-center" interactive={false}>
               <p className="text-sm font-semibold">
                 Belum ada Staff pada kategori jabatan ini.
               </p>
               <p className="mt-1 text-xs text-[var(--nss-text-muted)]">
-                Staff yang ditambahkan di map atau melalui Command Center akan otomatis muncul di
-                sini.
+                Setiap Staff baru yang ditambahkan di map otomatis tampil di sini lengkap dengan
+                animasi 12 FPS-nya.
               </p>
             </BentoCard>
           ) : (
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredStaff.map((member, idx) => {
-                const roleMeta = getRoleMeta(member.roleLevel);
+                const roleSheet = getStudioRoleSheet(member.roleLevel);
                 return (
                   <motion.button
                     key={member.userId}
                     type="button"
                     onClick={() => setSelectedStaff(member)}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ ...IOS_SPRING, delay: Math.min(idx * 0.03, 0.25) }}
-                    className="nss-bento group flex w-full cursor-pointer items-center gap-3.5 rounded-[20px] p-4 text-left transition-all duration-200 hover:-translate-y-1"
+                    initial={{ opacity: 0, y: 24, scale: 0.97, filter: "blur(6px)" }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                    viewport={{ once: true, amount: 0.18 }}
+                    transition={{
+                      duration: 0.65,
+                      delay: (idx % 4) * 0.08,
+                      ease: LUXURY_EASE,
+                    }}
+                    className="nss-bento group relative flex w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-[10px] p-4 text-left hover:-translate-y-1 active:scale-[0.98]"
                   >
+                    {/* Curated Role-Matched Luxury Card Background */}
+                    {roleSheet?.cardBg && (
+                      <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={roleSheet.cardBg}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover opacity-22 transition-transform duration-700 group-hover:scale-108 group-hover:opacity-34"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-r from-[var(--nss-surface)]/92 via-[var(--nss-surface)]/80 to-[var(--nss-surface)]/55" />
+                      </div>
+                    )}
+
+                    {/* Top Specular Accent Line */}
                     <div
-                      className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border bg-[var(--nss-inset)]"
-                      style={{ borderColor: `${roleMeta.color}48` }}
+                      aria-hidden
+                      className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px opacity-55 transition-opacity group-hover:opacity-100"
+                      style={{
+                        background: `linear-gradient(90deg, transparent, ${
+                          roleSheet?.accentGlow || "#967DFF"
+                        }, transparent)`,
+                      }}
+                    />
+
+                    {/* Roblox Headshot Avatar */}
+                    <div
+                      className="relative z-10 h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border bg-[var(--nss-inset)] shadow-md"
+                      style={{
+                        borderColor: `${roleSheet?.accentGlow || "#967DFF"}66`,
+                      }}
                     >
                       {member.avatarUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={member.avatarUrl}
                           alt={member.displayName}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-108"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center font-display text-base font-bold">
+                        <div className="flex h-full w-full items-center justify-center font-luxury text-base font-bold">
                           {member.username.slice(0, 2).toUpperCase()}
                         </div>
                       )}
@@ -892,29 +997,24 @@ export function BentoLanding({
                       )}
                     </div>
 
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate font-display text-sm font-bold tracking-tight transition-colors group-hover:text-[#967DFF]">
-                        {member.displayName}
-                      </h3>
-                      <p className="truncate font-mono-num text-[11px] text-[var(--nss-text-muted)]">
+                    {/* Studio 12 FPS DisplayName + Username + Studio 12 FPS Role Badge */}
+                    <div className="relative z-10 min-w-0 flex-1">
+                      <div className="max-w-full overflow-hidden">
+                        <StudioDisplayName
+                          name={member.displayName}
+                          dnBgSheet={member.dnBgSheet}
+                          size="card"
+                        />
+                      </div>
+                      <p className="mt-0.5 truncate font-mono-num text-[11px] text-[var(--nss-text-muted)]">
                         @{member.username}
                       </p>
-                      <div className="mt-2 inline-flex items-center gap-1.5">
-                        <span
-                          className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold"
-                          style={{
-                            backgroundColor: roleMeta.bgDark,
-                            color: roleMeta.color,
-                            borderColor: `${roleMeta.color}40`,
-                          }}
-                        >
-                          <StaffRoleIcon level={member.roleLevel} className="h-3 w-3" />
-                          <span>{member.roleName}</span>
-                        </span>
+                      <div className="mt-2">
+                        <StudioRoleBadge level={member.roleLevel} height={24} />
                       </div>
                     </div>
 
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--nss-text-muted)] opacity-0 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+                    <ArrowUpRight className="relative z-10 h-4 w-4 shrink-0 text-[var(--nss-text-muted)] opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
                   </motion.button>
                 );
               })}
@@ -923,40 +1023,43 @@ export function BentoLanding({
         </section>
 
         {/* ================================================================ */}
-        {/* SECTION 4: AKTIVITAS, FITUR MAP & GLOBAL LEADERBOARD (#activities)*/}
+        {/* SECTION 4: AKTIVITAS, FITUR MEWAH & LEADERBOARD (#activities)    */}
         {/* ================================================================ */}
         <section id="activities" className="scroll-mt-24">
           <SectionHeader
-            eyebrow="Aktivitas & Fitur"
-            title="Yang Ada di"
-            accent="Dalam Map NSS"
-            subtitle="Dirancang untuk memberikan pengalaman sosial malam terbaik — dari musik Auto-DJ, 20 animasi title eksklusif, hingga papan peringkat global real-time."
+            eyebrow="Pengalaman Eksklusif"
+            title="Fitur & Aktivitas"
+            accent="di Dalam Map"
+            subtitle="Setiap detail di dalam Nightfall Silent Slaughter dirancang penuh estetika — mulai dari sistem audio club, animasi title 12 FPS, hingga papan peringkat global."
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {NSS_ACTIVITIES.map((act, idx) => (
               <BentoCard
                 key={act.title}
-                className="p-6 transition-transform duration-200 hover:-translate-y-1"
-                delay={idx * 0.04}
+                className="p-6 hover:-translate-y-1"
+                bgImage={act.bg}
+                bgOpacity={0.28}
+                accentColor={act.accent}
+                delay={(idx % 3) * 0.09}
               >
                 <div className="flex items-start justify-between">
                   <div
-                    className="flex h-11 w-11 items-center justify-center rounded-2xl border"
+                    className="flex h-11 w-11 items-center justify-center rounded-[8px] border backdrop-blur-sm"
                     style={{
-                      backgroundColor: `${act.accent}18`,
-                      borderColor: `${act.accent}38`,
+                      backgroundColor: `${act.accent}1f`,
+                      borderColor: `${act.accent}48`,
                       color: act.accent,
                     }}
                   >
                     <act.icon className="h-5 w-5" />
                   </div>
-                  <ArrowUpRight className="h-4 w-4 text-[var(--nss-text-muted)] opacity-45" />
+                  <ArrowUpRight className="h-4 w-4 text-[var(--nss-text-muted)] opacity-50 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
                 </div>
-                <h3 className="mt-4 font-display text-base font-bold tracking-tight">
+                <h3 className="mt-5 font-luxury text-base font-bold tracking-wide">
                   {act.title}
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[var(--nss-text-muted)]">
+                <p className="mt-2 text-xs leading-relaxed text-[var(--nss-text-muted)]">
                   {act.desc}
                 </p>
               </BentoCard>
@@ -965,7 +1068,13 @@ export function BentoLanding({
 
           {/* Live Global Leaderboard + Fullstack Staff Portal Bento Row */}
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <BentoCard className="lg:col-span-6 p-6" delay={0.12}>
+            <BentoCard
+              className="lg:col-span-6 p-6"
+              bgImage="/images/cards/bg_royal_obsidian_gold.png"
+              bgOpacity={0.2}
+              accentColor="#EEC05C"
+              delay={0.08}
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   {lbTab === "donate" ? (
@@ -973,15 +1082,15 @@ export function BentoLanding({
                   ) : (
                     <Heart className="h-4 w-4 text-[#FF6EC7]" />
                   )}
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--nss-text-muted)]">
+                  <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--nss-text-muted)]">
                     Global Leaderboard Map
                   </span>
                 </div>
-                <div className="flex rounded-lg border border-[var(--nss-border)] bg-[var(--nss-inset)] p-0.5 text-[11px]">
+                <div className="flex rounded-[7px] border border-[var(--nss-border)] bg-[var(--nss-inset)] p-0.5 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setLbTab("donate")}
-                    className={`cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    className={`cursor-pointer rounded-[5px] px-2.5 py-1 font-semibold transition-colors ${
                       lbTab === "donate"
                         ? "bg-[var(--nss-surface)] text-[var(--nss-text)] shadow-2xs"
                         : "text-[var(--nss-text-muted)]"
@@ -992,7 +1101,7 @@ export function BentoLanding({
                   <button
                     type="button"
                     onClick={() => setLbTab("like")}
-                    className={`cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    className={`cursor-pointer rounded-[5px] px-2.5 py-1 font-semibold transition-colors ${
                       lbTab === "like"
                         ? "bg-[var(--nss-surface)] text-[var(--nss-text)] shadow-2xs"
                         : "text-[var(--nss-text-muted)]"
@@ -1008,11 +1117,11 @@ export function BentoLanding({
                   lbEntries.slice(0, 5).map((entry, idx) => (
                     <div
                       key={`${entry.userId}-${idx}`}
-                      className="flex items-center justify-between rounded-xl nss-inset px-3.5 py-2.5"
+                      className="flex items-center justify-between rounded-[7px] nss-inset px-3.5 py-2.5"
                     >
                       <div className="flex items-center gap-3">
                         <span
-                          className="flex h-6 w-6 items-center justify-center rounded-lg font-mono-num text-xs font-bold"
+                          className="flex h-6 w-6 items-center justify-center rounded-[5px] font-mono-num text-xs font-bold"
                           style={{
                             backgroundColor:
                               idx === 0
@@ -1032,7 +1141,7 @@ export function BentoLanding({
                     </div>
                   ))
                 ) : (
-                  <div className="rounded-2xl nss-inset p-5 text-center">
+                  <div className="rounded-[8px] nss-inset p-5 text-center">
                     <p className="text-xs font-semibold">
                       Menunggu Sinkronisasi Heartbeat Server
                     </p>
@@ -1050,46 +1159,54 @@ export function BentoLanding({
               </p>
             </BentoCard>
 
-            {/* Staff Web Control Gate Card */}
-            <BentoCard className="lg:col-span-6 p-6" delay={0.16}>
+            <BentoCard
+              className="lg:col-span-6 p-6"
+              bgImage="/images/cards/bg_starlight_nebula_chrome.png"
+              bgOpacity={0.26}
+              accentColor="#967DFF"
+              delay={0.16}
+            >
               <div className="flex h-full flex-col justify-between gap-5">
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Lock className="h-4 w-4 text-[#967DFF]" />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-[var(--nss-text-muted)]">
+                      <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--nss-text-muted)]">
                         Staff Command Center
                       </span>
                     </div>
-                    <span className="rounded-full border border-[var(--nss-border)] bg-[var(--nss-inset)] px-2.5 py-0.5 font-mono-num text-[10px] text-[#44D298]">
+                    <span className="rounded-[5px] border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] px-2.5 py-0.5 font-mono-num text-[10px] text-[#44D298]">
                       2-STEP OAUTH GATE
                     </span>
                   </div>
 
-                  <h3 className="mt-3 font-display text-xl font-bold tracking-tight">
-                    Kontrol Map Langsung Khusus Staff Terdaftar
+                  <h3 className="mt-3 font-luxury text-xl font-bold tracking-wide">
+                    Kendali Map Penuh Khusus Staff
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--nss-text-muted)]">
-                    Pengumuman global identik UI in-game, moderasi pemain live, kelola VIP/VVIP &amp;
-                    20 Animasi Title, hingga katalog musik/dance — dilindungi verifikasi 2-tahap
-                    Roblox OAuth 2.0.
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--nss-text-muted)]">
+                    Pengumuman global identik UI in-game, moderasi pemain live, manajemen Staff,
+                    VIP/VVIP &amp; 20 Animasi Title, hingga katalog musik/dance — dilindungi
+                    verifikasi 2-tahap Roblox OAuth 2.0.
                   </p>
 
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {([5, 4, 3, 2, 1] as RoleLevel[]).map((lvl) => (
-                      <RoleBadge key={lvl} level={lvl} size="xs" showLevel />
-                    ))}
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <StudioRoleBadge level={5} height={22} />
+                    <StudioRoleBadge level={4} height={22} />
+                    <StudioRoleBadge level={3} height={22} />
+                    <StudioRoleBadge level={2} height={22} />
+                    <StudioRoleBadge level={1} height={22} />
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nss-border)] pt-4">
-                  <span className="font-mono-num text-[11px] text-[var(--nss-text-muted)]">
-                    Supabase RLS · Audit Trail Aktif
+                  <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[var(--nss-text-muted)]">
+                    <Zap className="h-3.5 w-3.5 text-[#EEC05C]" />
+                    <span>Supabase RLS · Audit Trail Aktif</span>
                   </span>
                   {initialUser ? (
                     <Link
                       href="/dashboard"
-                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--nss-accent-btn-bg)] px-4 text-xs font-semibold text-[var(--nss-accent-btn-fg)]"
+                      className="nss-btn-sheen inline-flex h-10 items-center gap-2 rounded-[7px] bg-[var(--nss-accent-btn-bg)] px-4 text-xs font-semibold text-[var(--nss-accent-btn-fg)]"
                     >
                       <span>Buka Command Center</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1112,24 +1229,34 @@ export function BentoLanding({
         {/* ================================================================ */}
         <section id="rules" className="scroll-mt-24">
           <SectionHeader
-            eyebrow="Aturan Resmi"
+            eyebrow="Kode Etik Resmi"
             title="Peraturan"
             accent="Map & Komunitas"
-            subtitle="Demi menjaga kenyamanan, rasa hormat, dan kualitas lingkungan bermain di Nightfall Silent Slaughter, seluruh pemain dan Staff wajib mematuhi pedoman berikut."
+            subtitle="Pedoman resmi demi menjaga keharmonisan, rasa hormat, dan kualitas suasana bermain di Nightfall Silent Slaughter."
           />
 
           <div className="space-y-4">
             {NSS_RULES.map((rule, idx) => (
               <BentoCard
                 key={rule.num}
-                className="p-6 transition-transform duration-200 hover:-translate-y-0.5"
-                delay={idx * 0.05}
+                className="p-6 hover:-translate-y-0.5"
+                bgImage={rule.bg}
+                bgOpacity={0.18}
+                accentColor={rule.accent}
+                delay={idx * 0.08}
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#967DFF]/35 bg-[#967DFF]/12 font-mono-num text-xs font-bold text-[#967DFF]">
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] border font-mono-num text-xs font-bold"
+                    style={{
+                      borderColor: `${rule.accent}55`,
+                      backgroundColor: `${rule.accent}1a`,
+                      color: rule.accent,
+                    }}
+                  >
                     {rule.num}
                   </span>
-                  <h3 className="font-display text-sm font-extrabold tracking-wide sm:text-base">
+                  <h3 className="font-luxury text-sm font-bold tracking-[0.06em] sm:text-base">
                     {rule.title}
                   </h3>
                 </div>
@@ -1140,7 +1267,10 @@ export function BentoLanding({
                       key={it.label}
                       className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--nss-text-muted)] sm:text-[13px]"
                     >
-                      <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5CA0FF]" />
+                      <ChevronRight
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                        style={{ color: rule.accent }}
+                      />
                       <span>
                         <strong className="font-semibold text-[var(--nss-text)]">
                           {it.label}:
@@ -1156,32 +1286,37 @@ export function BentoLanding({
         </section>
 
         {/* ================================================================ */}
-        {/* SECTION 6: BERGABUNG & AKSES RESMI (#contact)                    */}
+        {/* SECTION 6: BERGABUNG & AKSES RESMI ROBLOX (#contact)             */}
         {/* ================================================================ */}
         <section id="contact" className="scroll-mt-24">
           <SectionHeader
             eyebrow="Komunitas Resmi"
-            title="Bergabung dengan"
+            title="Bergabung Bersama"
             accent="Nightfall Silent Slaughter"
-            subtitle="Siap menjadi bagian dari komunitas NSS? Gabung grup Roblox resmi kami untuk membuka benefit VIP gratis dan langsung masuk ke map."
+            subtitle="Jadilah bagian dari keluarga besar NSS. Gabung Komunitas Roblox resmi kami untuk membuka benefit VIP gratis dan langsung masuk ke pengalaman malam NSS."
           />
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* Left: Syarat & Ketentuan Bergabung (6 Cols) */}
-            <BentoCard className="lg:col-span-6 p-6 sm:p-7" delay={0.04}>
-              <h3 className="font-display text-lg font-bold tracking-tight">
+            <BentoCard
+              className="lg:col-span-6 p-6 sm:p-8"
+              bgImage="/images/cards/bg_chrome_gothic_chains.png"
+              bgOpacity={0.2}
+              accentColor="#44D298"
+              delay={0.06}
+            >
+              <h3 className="font-luxury text-lg font-bold tracking-wide">
                 Syarat &amp; Ketentuan Bergabung
               </h3>
-              <p className="mt-1 text-xs text-[var(--nss-text-muted)]">
-                Terbuka untuk seluruh pemain Roblox yang ingin menikmati suasana hangat dan tertib
-                bersama NSS.
+              <p className="mt-1.5 text-xs text-[var(--nss-text-muted)]">
+                Terbuka bagi seluruh pemain Roblox yang ingin menikmati suasana hangat, tertib, dan
+                estetis bersama NSS.
               </p>
 
-              <ul className="mt-5 space-y-3">
+              <ul className="mt-5 space-y-2.5">
                 {JOIN_REQUIREMENTS.map((req) => (
                   <li
                     key={req}
-                    className="flex items-start gap-3 rounded-xl nss-inset px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nss-text-muted)]"
+                    className="flex items-start gap-3 rounded-[7px] nss-inset px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nss-text-muted)]"
                   >
                     <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#44D298]" />
                     <span>{req}</span>
@@ -1190,16 +1325,20 @@ export function BentoLanding({
               </ul>
             </BentoCard>
 
-            {/* Right: Akses Resmi Roblox NSS & Play Experience (6 Cols) */}
-            <BentoCard className="lg:col-span-6 p-6 sm:p-7" delay={0.08}>
+            <BentoCard
+              className="lg:col-span-6 p-6 sm:p-8"
+              bgImage="/images/cards/bg_royal_obsidian_gold.png"
+              bgOpacity={0.22}
+              accentColor="#EEC05C"
+              delay={0.14}
+            >
               <div className="flex h-full flex-col justify-between gap-5">
                 <div>
-                  <h3 className="font-display text-lg font-bold tracking-tight">
+                  <h3 className="font-luxury text-lg font-bold tracking-wide">
                     Akses Resmi NSS di Roblox
                   </h3>
-                  <p className="mt-1 text-xs text-[var(--nss-text-muted)]">
-                    Pilih tautan resmi di bawah ini untuk bergabung ke Komunitas atau langsung
-                    bermain.
+                  <p className="mt-1.5 text-xs text-[var(--nss-text-muted)]">
+                    Akses langsung Komunitas Roblox dan Experience resmi Nightfall Silent Slaughter.
                   </p>
 
                   <div className="mt-5 space-y-3">
@@ -1207,7 +1346,7 @@ export function BentoLanding({
                       href={NSS_EXPERIENCE.groupUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="group flex items-center justify-between rounded-2xl nss-inset p-4 transition-all hover:border-[#967DFF]/50"
+                      className="nss-btn-sheen group flex items-center justify-between rounded-[8px] nss-inset p-4 hover:border-[#EEC05C]/55"
                     >
                       <div className="flex items-center gap-3.5">
                         <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[var(--nss-border-strong)] bg-black">
@@ -1219,7 +1358,7 @@ export function BentoLanding({
                           />
                         </div>
                         <div>
-                          <p className="text-sm font-bold transition-colors group-hover:text-[#967DFF]">
+                          <p className="font-display text-sm font-bold transition-colors group-hover:text-[#EEC05C]">
                             Komunitas Roblox NSS
                           </p>
                           <p className="mt-0.5 font-mono-num text-[11px] text-[var(--nss-text-muted)]">
@@ -1234,14 +1373,14 @@ export function BentoLanding({
                       href={NSS_EXPERIENCE.playUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="group flex items-center justify-between rounded-2xl nss-inset p-4 transition-all hover:border-[#44D298]/50"
+                      className="nss-btn-sheen group flex items-center justify-between rounded-[8px] nss-inset p-4 hover:border-[#44D298]/55"
                     >
                       <div className="flex items-center gap-3.5">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#44D298]/35 bg-[#44D298]/12 text-[#44D298]">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[7px] border border-[#44D298]/40 bg-[#44D298]/12 text-[#44D298]">
                           <Gamepad2 className="h-5 w-5" />
                         </div>
                         <div>
-                          <p className="text-sm font-bold transition-colors group-hover:text-[#44D298]">
+                          <p className="font-display text-sm font-bold transition-colors group-hover:text-[#44D298]">
                             Play Experience — NSS
                           </p>
                           <p className="mt-0.5 font-mono-num text-[11px] text-[var(--nss-text-muted)]">
@@ -1259,7 +1398,7 @@ export function BentoLanding({
                     href={NSS_EXPERIENCE.groupUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nss-accent-btn-bg)] text-xs font-semibold text-[var(--nss-accent-btn-fg)] transition-opacity hover:opacity-92"
+                    className="nss-btn-sheen inline-flex h-11 w-full items-center justify-center gap-2 rounded-[7px] bg-[var(--nss-accent-btn-bg)] text-xs font-bold tracking-wide text-[var(--nss-accent-btn-fg)]"
                   >
                     <span>Gabung Komunitas Sekarang</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -1269,7 +1408,7 @@ export function BentoLanding({
                     <button
                       type="button"
                       onClick={() => setLoginModalOpen(true)}
-                      className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] text-xs font-semibold text-[var(--nss-text-muted)] transition-colors hover:text-[var(--nss-text)]"
+                      className="nss-btn-sheen inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[7px] border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] text-xs font-semibold text-[var(--nss-text-muted)] hover:text-[var(--nss-text)]"
                     >
                       <ShieldCheck className="h-3.5 w-3.5 text-[#967DFF]" />
                       <span>Khusus Staff Terdaftar · Masuk Command Center</span>
@@ -1282,27 +1421,27 @@ export function BentoLanding({
         </section>
 
         {/* ================================================================ */}
-        {/* FOOTER WITH BACK TO TOP                                          */}
+        {/* FOOTER WITH SMOOTH BACK TO TOP                                   */}
         {/* ================================================================ */}
-        <footer className="border-t border-[var(--nss-border)] pt-8">
+        <footer className="border-t border-[var(--nss-border)] pt-10">
           <div className="flex flex-col items-center gap-4 text-center">
             <a
               href="#home"
               aria-label="Kembali ke atas"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-surface)] text-[var(--nss-text-muted)] transition-all hover:-translate-y-0.5 hover:text-[var(--nss-text)]"
+              className="nss-btn-sheen inline-flex h-10 w-10 items-center justify-center rounded-[7px] border border-[var(--nss-border-strong)] bg-[var(--nss-surface)] text-[var(--nss-text-muted)] hover:text-[var(--nss-text)]"
             >
               <ArrowUp className="h-4 w-4" />
             </a>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/nss-emblem.jpg"
                 alt="NSS Crest"
-                className="h-7 w-7 rounded-full border border-[var(--nss-border-strong)] object-cover"
+                className="h-7 w-7 rounded-full border border-[#EEC05C]/40 object-cover"
               />
-              <span className="font-display text-sm font-bold tracking-tight">
-                Nightfall Silent Slaughter
+              <span className="font-luxury text-sm font-bold tracking-[0.14em]">
+                NIGHTFALL SILENT SLAUGHTER
               </span>
             </div>
 

@@ -13,7 +13,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       title={isDark ? "Ubah ke Light Mode (Pearl Alabaster)" : "Ubah ke Dark Mode (Matte Charcoal)"}
       aria-label="Toggle theme"
-      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[var(--nss-border)] bg-[var(--nss-surface)] text-[var(--nss-text)] transition-all duration-200 hover:border-[var(--nss-border-strong)] active:scale-95"
+      className="nss-btn-sheen inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[7px] border border-[var(--nss-border)] bg-[var(--nss-surface)] text-[var(--nss-text)] hover:border-[var(--nss-border-strong)]"
     >
       {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
     </button>
