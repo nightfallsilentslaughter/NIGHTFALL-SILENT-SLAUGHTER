@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
+import type { NextResponse } from "next/server";
 import { getRoleMeta, isPermanentDeveloper, type RoleLevel } from "./nss-config";
 import { getSupabaseAdmin } from "./supabase-admin";
 
@@ -67,6 +68,17 @@ function decodeSignedCookie<T>(raw: string): T | null {
   }
 }
 
+export interface CreatedSessionCookie {
+  name: string;
+  value: string;
+  maxAge: number;
+  dbPersisted: boolean;
+}
+
+/**
+ * Create a staff session in Supabase and return the signed cookie value
+ * so Route Handlers can attach it directly onto NextResponse.redirect().
+ */
 export async function createStaffSession(params: {
   userId: number;
   username: string;
@@ -76,42 +88,50 @@ export async function createStaffSession(params: {
   roleName: string;
   isPermanent: boolean;
   userAgent?: string | null;
-}): Promise<void> {
+}): Promise<CreatedSessionCookie> {
   const rawToken = generateRandomToken(32);
   const tokenHash = sha256Hex(rawToken);
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
   let sessionId = crypto.randomUUID();
+  let dbPersisted = false;
 
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    await supabase.from("staff_registry").upsert(
-      {
-        roblox_user_id: params.userId,
-        username: params.username,
-        display_name: params.displayName,
-        avatar_url: params.avatarUrl,
-        role_level: params.roleLevel,
-        role_name: params.roleName,
-        vip_tier: "VVIP",
-        is_permanent: params.isPermanent,
-        synced_at: new Date().toISOString(),
-      },
-      { onConflict: "roblox_user_id" }
-    );
+    try {
+      const { error: upsertErr } = await supabase.from("staff_registry").upsert(
+        {
+          roblox_user_id: params.userId,
+          username: params.username,
+          display_name: params.displayName,
+          avatar_url: params.avatarUrl,
+          role_level: params.roleLevel,
+          role_name: params.roleName,
+          vip_tier: "VVIP",
+          is_permanent: params.isPermanent,
+          synced_at: new Date().toISOString(),
+        },
+        { onConflict: "roblox_user_id" }
+      );
 
-    const { data: inserted } = await supabase
-      .from("web_sessions")
-      .insert({
-        roblox_user_id: params.userId,
-        token_hash: tokenHash,
-        expires_at: expiresAt.toISOString(),
-        user_agent: (params.userAgent || "").slice(0, 200),
-      })
-      .select("id")
-      .single();
+      if (!upsertErr) {
+        const { data: inserted, error: sessErr } = await supabase
+          .from("web_sessions")
+          .insert({
+            roblox_user_id: params.userId,
+            token_hash: tokenHash,
+            expires_at: expiresAt.toISOString(),
+            user_agent: (params.userAgent || "").slice(0, 200),
+          })
+          .select("id")
+          .single();
 
-    if (inserted?.id) {
-      sessionId = inserted.id;
+        if (!sessErr && inserted?.id) {
+          sessionId = inserted.id;
+          dbPersisted = true;
+        }
+      }
+    } catch {
+      dbPersisted = false;
     }
   }
 
@@ -123,16 +143,43 @@ export async function createStaffSession(params: {
     dn: params.displayName,
     av: params.avatarUrl,
     lvl: params.roleLevel,
+    db: dbPersisted,
     exp: expiresAt.getTime(),
   });
 
-  const store = await cookies();
-  store.set(SESSION_COOKIE_NAME, cookieVal, {
+  // Also set via next/headers cookies() for non-redirect API callers
+  try {
+    const store = await cookies();
+    store.set(SESSION_COOKIE_NAME, cookieVal, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: SESSION_TTL_SECONDS,
+    });
+  } catch {
+    // Route handlers using response.cookies.set will still attach it explicitly
+  }
+
+  return {
+    name: SESSION_COOKIE_NAME,
+    value: cookieVal,
+    maxAge: SESSION_TTL_SECONDS,
+    dbPersisted,
+  };
+}
+
+export function attachSessionCookie(
+  response: NextResponse,
+  sessionCookie: CreatedSessionCookie,
+  isHttps: boolean
+) {
+  response.cookies.set(sessionCookie.name, sessionCookie.value, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_TTL_SECONDS,
+    maxAge: sessionCookie.maxAge,
   });
 }
 
@@ -149,6 +196,7 @@ export async function getAuthenticatedStaff(): Promise<StaffSessionUser | null> 
     dn: string;
     av: string | null;
     lvl: number;
+    db?: boolean;
     exp: number;
   }>(rawCookie);
 
@@ -157,47 +205,52 @@ export async function getAuthenticatedStaff(): Promise<StaffSessionUser | null> 
   }
 
   const supabase = getSupabaseAdmin();
-  if (supabase) {
-    const tokenHash = sha256Hex(decoded.t);
-    const { data: sess } = await supabase
-      .from("web_sessions")
-      .select("id, revoked, expires_at, roblox_user_id")
-      .eq("token_hash", tokenHash)
-      .maybeSingle();
+  if (supabase && decoded.db !== false) {
+    try {
+      const tokenHash = sha256Hex(decoded.t);
+      const { data: sess, error: sessErr } = await supabase
+        .from("web_sessions")
+        .select("id, revoked, expires_at, roblox_user_id")
+        .eq("token_hash", tokenHash)
+        .maybeSingle();
 
-    if (!sess || sess.revoked || new Date(sess.expires_at).getTime() <= Date.now()) {
-      return null;
+      if (!sessErr) {
+        if (!sess || sess.revoked || new Date(sess.expires_at).getTime() <= Date.now()) {
+          return null;
+        }
+
+        const { data: staff } = await supabase
+          .from("staff_registry")
+          .select("roblox_user_id, username, display_name, avatar_url, role_level, is_permanent")
+          .eq("roblox_user_id", decoded.uid)
+          .maybeSingle();
+
+        const liveLevel = isPermanentDeveloper(decoded.uid)
+          ? 5
+          : Number(staff?.role_level ?? 0);
+
+        if (liveLevel < 1) {
+          return null;
+        }
+
+        const roleMeta = getRoleMeta(liveLevel);
+        return {
+          userId: decoded.uid,
+          username: staff?.username || decoded.u,
+          displayName: staff?.display_name || decoded.dn,
+          avatarUrl: staff?.avatar_url || decoded.av,
+          roleLevel: roleMeta.level,
+          roleName: roleMeta.name,
+          isPermanent: isPermanentDeveloper(decoded.uid) || Boolean(staff?.is_permanent),
+          sessionId: sess.id,
+        };
+      }
+    } catch {
+      // Fall through to HMAC-verified payload on transient DB error
     }
-
-    // Re-read authoritative role from staff_registry on every request (zero stale roles!)
-    const { data: staff } = await supabase
-      .from("staff_registry")
-      .select("roblox_user_id, username, display_name, avatar_url, role_level, is_permanent")
-      .eq("roblox_user_id", decoded.uid)
-      .maybeSingle();
-
-    const liveLevel = isPermanentDeveloper(decoded.uid)
-      ? 5
-      : Number(staff?.role_level ?? 0);
-
-    if (liveLevel < 1) {
-      return null;
-    }
-
-    const roleMeta = getRoleMeta(liveLevel);
-    return {
-      userId: decoded.uid,
-      username: staff?.username || decoded.u,
-      displayName: staff?.display_name || decoded.dn,
-      avatarUrl: staff?.avatar_url || decoded.av,
-      roleLevel: roleMeta.level,
-      roleName: roleMeta.name,
-      isPermanent: isPermanentDeveloper(decoded.uid) || Boolean(staff?.is_permanent),
-      sessionId: sess.id,
-    };
   }
 
-  // Fallback when SUPABASE_SERVICE_ROLE_KEY is not configured yet (local UI preview)
+  // Fallback when DB persistence was unavailable — cookie itself is strictly HMAC-SHA256 signed
   const level = isPermanentDeveloper(decoded.uid) ? 5 : decoded.lvl;
   if (level < 1) return null;
   const roleMeta = getRoleMeta(level);
@@ -229,26 +282,29 @@ export async function revokeCurrentSession(): Promise<void> {
   store.delete(SESSION_COOKIE_NAME);
 }
 
-export async function setOAuthStateCookie(state: string, verifier: string) {
-  const store = await cookies();
-  store.set(OAUTH_STATE_COOKIE, encodeSignedCookie({ s: state, v: verifier }), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 600,
+export function encodeOAuthStateCookieValue(params: {
+  state: string;
+  verifier: string;
+  expectedUserId?: number | null;
+}): string {
+  return encodeSignedCookie({
+    s: params.state,
+    v: params.verifier,
+    eu: params.expectedUserId || null,
   });
 }
 
-export async function consumeOAuthStateCookie(): Promise<{
+export function decodeOAuthStateCookieValue(raw: string | undefined): {
   state: string;
   verifier: string;
-} | null> {
-  const store = await cookies();
-  const raw = store.get(OAUTH_STATE_COOKIE)?.value;
-  store.delete(OAUTH_STATE_COOKIE);
+  expectedUserId: number | null;
+} | null {
   if (!raw) return null;
-  const parsed = decodeSignedCookie<{ s: string; v: string }>(raw);
+  const parsed = decodeSignedCookie<{ s: string; v: string; eu?: number | null }>(raw);
   if (!parsed?.s || !parsed?.v) return null;
-  return { state: parsed.s, verifier: parsed.v };
+  return {
+    state: parsed.s,
+    verifier: parsed.v,
+    expectedUserId: parsed.eu ? Number(parsed.eu) : null,
+  };
 }

@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { recordAuditLog } from "@/lib/audit";
 import { resolveCanonicalOrigin } from "@/lib/origin";
 import { verifyStaffRoleFromMap } from "@/lib/roblox-cloud";
-import { consumeOAuthStateCookie, createStaffSession } from "@/lib/session";
+import {
+  OAUTH_STATE_COOKIE,
+  attachSessionCookie,
+  createStaffSession,
+  decodeOAuthStateCookieValue,
+} from "@/lib/session";
 
 interface RobloxTokenResponse {
   access_token: string;
@@ -19,6 +24,12 @@ interface RobloxUserInfoResponse {
   picture?: string;
 }
 
+function redirectWithClearOAuth(url: string): NextResponse {
+  const res = NextResponse.redirect(url);
+  res.cookies.delete(OAUTH_STATE_COOKIE);
+  return res;
+}
+
 export async function GET(request: NextRequest) {
   const base = resolveCanonicalOrigin(request);
 
@@ -27,21 +38,22 @@ export async function GET(request: NextRequest) {
   const oauthErr = request.nextUrl.searchParams.get("error");
 
   if (oauthErr) {
-    return NextResponse.redirect(`${base}/access-denied?reason=oauth_cancelled`);
+    return redirectWithClearOAuth(`${base}/access-denied?reason=oauth_cancelled`);
   }
   if (!code || !state) {
-    return NextResponse.redirect(`${base}/access-denied?reason=missing_code`);
+    return redirectWithClearOAuth(`${base}/access-denied?reason=missing_code`);
   }
 
-  const savedOAuth = await consumeOAuthStateCookie();
+  const rawStateCookie = request.cookies.get(OAUTH_STATE_COOKIE)?.value;
+  const savedOAuth = decodeOAuthStateCookieValue(rawStateCookie);
   if (!savedOAuth || savedOAuth.state !== state) {
-    return NextResponse.redirect(`${base}/access-denied?reason=invalid_state`);
+    return redirectWithClearOAuth(`${base}/access-denied?reason=invalid_state`);
   }
 
   const clientId = process.env.ROBLOX_OAUTH_CLIENT_ID;
   const clientSecret = process.env.ROBLOX_OAUTH_CLIENT_SECRET;
   if (!clientId || !clientSecret) {
-    return NextResponse.redirect(`${base}/access-denied?reason=oauth_not_configured`);
+    return redirectWithClearOAuth(`${base}/access-denied?reason=oauth_not_configured`);
   }
 
   const redirectUri = `${base}/api/auth/roblox/callback`;
@@ -65,7 +77,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!tokenRes.ok) {
-      return NextResponse.redirect(`${base}/access-denied?reason=token_exchange_failed`);
+      return redirectWithClearOAuth(`${base}/access-denied?reason=token_exchange_failed`);
     }
 
     const tokenData = (await tokenRes.json()) as RobloxTokenResponse;
@@ -77,20 +89,29 @@ export async function GET(request: NextRequest) {
     });
 
     if (!userRes.ok) {
-      return NextResponse.redirect(`${base}/access-denied?reason=userinfo_failed`);
+      return redirectWithClearOAuth(`${base}/access-denied?reason=userinfo_failed`);
     }
 
     const profile = (await userRes.json()) as RobloxUserInfoResponse;
     const userId = Number(profile.sub);
     if (!Number.isFinite(userId) || userId <= 0) {
-      return NextResponse.redirect(`${base}/access-denied?reason=invalid_user`);
+      return redirectWithClearOAuth(`${base}/access-denied?reason=invalid_user`);
     }
 
     const username = profile.preferred_username || profile.name || `User_${userId}`;
     const displayName = profile.nickname || profile.name || username;
     const avatarUrl = profile.picture || null;
 
-    // 3. 3-Layer Role Gate: Developer (5), Founder (4), Moderator (3), Admin (2), Guard (1) ONLY!
+    // 3. Enforce account match if user pre-verified a specific Staff account in Step 1
+    if (savedOAuth.expectedUserId && savedOAuth.expectedUserId !== userId) {
+      const mismatchUrl = new URL(`${base}/access-denied`);
+      mismatchUrl.searchParams.set("reason", "account_mismatch");
+      mismatchUrl.searchParams.set("username", username);
+      mismatchUrl.searchParams.set("userId", String(userId));
+      return redirectWithClearOAuth(mismatchUrl.toString());
+    }
+
+    // 4. 3-Layer Role Gate: Developer (5), Founder (4), Moderator (3), Admin (2), Guard (1) ONLY!
     const verification = await verifyStaffRoleFromMap({
       userId,
       username,
@@ -113,11 +134,11 @@ export async function GET(request: NextRequest) {
       deniedUrl.searchParams.set("reason", "not_staff");
       deniedUrl.searchParams.set("username", username);
       deniedUrl.searchParams.set("userId", String(userId));
-      return NextResponse.redirect(deniedUrl.toString());
+      return redirectWithClearOAuth(deniedUrl.toString());
     }
 
-    // 4. Create Supabase-backed HttpOnly session & log login
-    await createStaffSession({
+    // 5. Create Supabase-backed session AND attach Set-Cookie directly to NextResponse.redirect!
+    const sessionCookie = await createStaffSession({
       userId: verification.userId,
       username: verification.username,
       displayName: verification.displayName,
@@ -134,12 +155,18 @@ export async function GET(request: NextRequest) {
       actorRoleLevel: verification.roleLevel,
       action: "STAFF_LOGIN_ROBLOX",
       targetLabel: `${verification.roleName} • @${verification.username}`,
-      metadata: { verificationSource: verification.source },
+      metadata: {
+        verificationSource: verification.source,
+        dbPersisted: sessionCookie.dbPersisted,
+      },
       success: true,
     });
 
-    return NextResponse.redirect(`${base}/dashboard`);
+    const response = NextResponse.redirect(`${base}/dashboard`);
+    response.cookies.delete(OAUTH_STATE_COOKIE);
+    attachSessionCookie(response, sessionCookie, base.startsWith("https://"));
+    return response;
   } catch {
-    return NextResponse.redirect(`${base}/access-denied?reason=oauth_exception`);
+    return redirectWithClearOAuth(`${base}/access-denied?reason=oauth_exception`);
   }
 }

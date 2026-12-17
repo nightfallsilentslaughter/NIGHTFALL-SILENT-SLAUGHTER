@@ -21,6 +21,7 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import { StaffLoginModal } from "@/components/auth/StaffLoginModal";
 import { BentoCard, IOS_SPRING } from "@/components/ui/BentoCard";
 import { NssSwitch } from "@/components/ui/NssSwitch";
 import { RobloxButton } from "@/components/ui/RobloxButton";
@@ -102,6 +103,7 @@ export function BentoLanding({
   const [simFilterEnabled, setSimFilterEnabled] = useState(true);
   const [simImmunityEnabled, setSimImmunityEnabled] = useState(true);
   const [devLoading, setDevLoading] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -229,7 +231,11 @@ export function BentoLanding({
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
-              <RobloxButton size="sm" label="Login with Roblox" />
+              <RobloxButton
+                size="sm"
+                label="Login with Roblox"
+                onClick={() => setLoginModalOpen(true)}
+              />
             )}
           </div>
         </div>
@@ -304,7 +310,11 @@ export function BentoLanding({
                       <ArrowUpRight className="h-4 w-4" />
                     </Link>
                   ) : (
-                    <RobloxButton size="lg" label="Login with Roblox — Staff Portal" />
+                    <RobloxButton
+                      size="lg"
+                      label="Login with Roblox — Staff Portal"
+                      onClick={() => setLoginModalOpen(true)}
+                    />
                   )}
 
                   <a
@@ -832,7 +842,11 @@ export function BentoLanding({
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
                 ) : (
-                  <RobloxButton size="sm" label="Masuk Portal Staff" />
+                  <RobloxButton
+                    size="sm"
+                    label="Masuk Portal Staff"
+                    onClick={() => setLoginModalOpen(true)}
+                  />
                 )}
               </div>
             </div>
@@ -866,6 +880,11 @@ export function BentoLanding({
           </div>
         </footer>
       </main>
+
+      <StaffLoginModal
+        open={loginModalOpen}
+        onClose={() => setLoginModalOpen(false)}
+      />
     </div>
   );
 }

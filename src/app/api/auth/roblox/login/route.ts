@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveCanonicalOrigin } from "@/lib/origin";
 import {
+  OAUTH_STATE_COOKIE,
+  encodeOAuthStateCookieValue,
   generatePkceChallenge,
   generateRandomToken,
-  setOAuthStateCookie,
 } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
@@ -16,13 +17,15 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const expectedRaw = request.nextUrl.searchParams.get("expectedUserId");
+  const expectedUserId =
+    expectedRaw && /^\d+$/.test(expectedRaw) ? Number(expectedRaw) : null;
+
   const state = generateRandomToken(24);
   const codeVerifier = generateRandomToken(48);
   const codeChallenge = generatePkceChallenge(codeVerifier);
 
-  await setOAuthStateCookie(state, codeVerifier);
-
-  const redirectUri = `${appUrl.replace(/\/$/, "")}/api/auth/roblox/callback`;
+  const redirectUri = `${appUrl}/api/auth/roblox/callback`;
   const authUrl = new URL("https://apis.roblox.com/oauth/v1/authorize");
   authUrl.searchParams.set("client_id", clientId);
   authUrl.searchParams.set("redirect_uri", redirectUri);
@@ -32,5 +35,18 @@ export async function GET(request: NextRequest) {
   authUrl.searchParams.set("code_challenge", codeChallenge);
   authUrl.searchParams.set("code_challenge_method", "S256");
 
-  return NextResponse.redirect(authUrl.toString());
+  const response = NextResponse.redirect(authUrl.toString());
+  response.cookies.set(
+    OAUTH_STATE_COOKIE,
+    encodeOAuthStateCookieValue({ state, verifier: codeVerifier, expectedUserId }),
+    {
+      httpOnly: true,
+      secure: appUrl.startsWith("https://"),
+      sameSite: "lax",
+      path: "/",
+      maxAge: 600,
+    }
+  );
+
+  return response;
 }
