@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { recordAuditLog } from "@/lib/audit";
+import { resolveCanonicalOrigin } from "@/lib/origin";
 import { verifyStaffRoleFromMap } from "@/lib/roblox-cloud";
 import { consumeOAuthStateCookie, createStaffSession } from "@/lib/session";
 
@@ -19,10 +20,7 @@ interface RobloxUserInfoResponse {
 }
 
 export async function GET(request: NextRequest) {
-  const appUrl =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    `${request.nextUrl.protocol}//${request.nextUrl.host}`;
-  const base = appUrl.replace(/\/$/, "");
+  const base = resolveCanonicalOrigin(request);
 
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");

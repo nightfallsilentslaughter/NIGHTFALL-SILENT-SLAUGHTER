@@ -854,11 +854,15 @@ export function BentoLanding({
             </p>
           </div>
           <div className="flex items-center gap-4 font-mono-num text-[11px]">
+            <Link href="/privacy" className="transition-colors hover:text-[var(--nss-text)]">
+              PRIVASI
+            </Link>
+            <span>·</span>
+            <Link href="/terms" className="transition-colors hover:text-[var(--nss-text)]">
+              KETENTUAN
+            </Link>
+            <span>·</span>
             <span>ROBLOX OAUTH 2.0</span>
-            <span>·</span>
-            <span>OPEN CLOUD V1/V2</span>
-            <span>·</span>
-            <span>POSTGRES RLS</span>
           </div>
         </footer>
       </main>

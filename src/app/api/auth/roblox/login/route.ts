@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveCanonicalOrigin } from "@/lib/origin";
 import {
   generatePkceChallenge,
   generateRandomToken,
@@ -7,9 +8,7 @@ import {
 
 export async function GET(request: NextRequest) {
   const clientId = process.env.ROBLOX_OAUTH_CLIENT_ID;
-  const appUrl =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    `${request.nextUrl.protocol}//${request.nextUrl.host}`;
+  const appUrl = resolveCanonicalOrigin(request);
 
   if (!clientId || clientId.includes("your_")) {
     return NextResponse.redirect(
