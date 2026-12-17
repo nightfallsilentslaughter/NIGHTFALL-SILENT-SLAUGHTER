@@ -201,6 +201,7 @@ export function StaffDashboard({ initialUser }: { initialUser: StaffSessionUser 
 
   // Broadcast, Fake Donate & DJ State
   const [announceText, setAnnounceText] = useState("");
+  const [announceTargetJobId, setAnnounceTargetJobId] = useState<string>("ALL");
   const [fakeSource, setFakeSource] = useState<"robux" | "saweria">("robux");
   const [fakeName, setFakeName] = useState("");
   const [fakeAmount, setFakeAmount] = useState("1000");
@@ -571,41 +572,61 @@ export function StaffDashboard({ initialUser }: { initialUser: StaffSessionUser 
                 <RoleBadge level={PERMISSIONS.Broadcast} size="xs" />
               </div>
               <p className="mt-1 text-xs text-[var(--nss-text-muted)]">
-                Siarkan pengumuman instan ke seluruh server NSS. Teks otomatis difilter TextService Roblox.
+                Tampilan 100% identik dengan banner In-Game (DisplayName asli + Animasi Title + filter TextService otomatis).
               </p>
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                <input
-                  type="text"
-                  maxLength={140}
-                  value={announceText}
-                  onChange={(e) => setAnnounceText(e.target.value)}
-                  disabled={me.roleLevel < PERMISSIONS.Broadcast}
-                  placeholder={
-                    me.roleLevel < PERMISSIONS.Broadcast
-                      ? "Hanya Admin (L2) ke atas yang dapat mengirim Pengumuman Global"
-                      : "Tulis pengumuman untuk seluruh pemain di semua server..."
-                  }
-                  className="h-11 flex-1 rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] px-3.5 text-xs outline-none focus:border-[#967DFF]"
-                />
-                <button
-                  type="button"
-                  disabled={
-                    me.roleLevel < PERMISSIONS.Broadcast ||
-                    announceText.trim().length < 2 ||
-                    busyAction === "quick-announce"
-                  }
-                  onClick={() =>
-                    void dispatchCommand("quick-announce", {
-                      commandType: "AnnounceGlobal",
-                      targetLabel: "All Servers",
-                      payload: { message: announceText.trim() },
-                    }).then(() => setAnnounceText(""))
-                  }
-                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--nss-accent-btn-bg)] px-5 text-xs font-semibold text-[var(--nss-accent-btn-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>Siarkan Global</span>
-                </button>
+              <div className="mt-4 flex flex-col gap-2.5">
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <select
+                    value={announceTargetJobId}
+                    onChange={(e) => setAnnounceTargetJobId(e.target.value)}
+                    disabled={me.roleLevel < PERMISSIONS.Broadcast}
+                    aria-label="Pilih Cakupan Server Pengumuman"
+                    className="h-11 rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] px-3 text-xs font-medium outline-none sm:w-52"
+                  >
+                    <option value="ALL">Semua Server (Global)</option>
+                    {(data?.servers || []).map((srv, idx) => (
+                      <option key={srv.job_id} value={srv.job_id}>
+                        Server #{idx + 1} ({srv.player_count}/{srv.max_players})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    maxLength={140}
+                    value={announceText}
+                    onChange={(e) => setAnnounceText(e.target.value)}
+                    disabled={me.roleLevel < PERMISSIONS.Broadcast}
+                    placeholder={
+                      me.roleLevel < PERMISSIONS.Broadcast
+                        ? "Hanya Admin (L2) ke atas yang dapat mengirim Pengumuman"
+                        : "Tulis isi pengumuman untuk pemain..."
+                    }
+                    className="h-11 flex-1 rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] px-3.5 text-xs outline-none focus:border-[#967DFF]"
+                  />
+                  <button
+                    type="button"
+                    disabled={
+                      me.roleLevel < PERMISSIONS.Broadcast ||
+                      announceText.trim().length < 2 ||
+                      busyAction === "quick-announce"
+                    }
+                    onClick={() =>
+                      void dispatchCommand("quick-announce", {
+                        commandType: "AnnounceGlobal",
+                        targetJobId: announceTargetJobId === "ALL" ? null : announceTargetJobId,
+                        targetLabel:
+                          announceTargetJobId === "ALL"
+                            ? "Semua Server (Global)"
+                            : `Server ${announceTargetJobId.slice(0, 8)}...`,
+                        payload: { message: announceText.trim() },
+                      }).then(() => setAnnounceText(""))
+                    }
+                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--nss-accent-btn-bg)] px-5 text-xs font-semibold text-[var(--nss-accent-btn-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    <span>{announceTargetJobId === "ALL" ? "Siarkan Global" : "Kirim ke Server"}</span>
+                  </button>
+                </div>
               </div>
 
               {/* System Health Checklist */}
@@ -1336,6 +1357,65 @@ export function StaffDashboard({ initialUser }: { initialUser: StaffSessionUser 
         {/* ================================================================ */}
         {tab === "broadcast" && me.roleLevel >= 2 && (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* Pengumuman Resmi In-Game (12 cols) */}
+            <BentoCard className="lg:col-span-12 p-6" delay={0.01}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Megaphone className="h-4 w-4 text-[#967DFF]" />
+                  <h2 className="font-display text-base font-bold">
+                    Kirim Pengumuman Map (100% Identik Banner In-Game)
+                  </h2>
+                </div>
+                <span className="font-mono-num text-[11px] text-[var(--nss-text-muted)]">
+                  Pengirim: {me.displayName} (@{me.username})
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-[var(--nss-text-muted)]">
+                Otomatis memakai DisplayName asli, Avatar, Animated Role Badge, dan Background Animasi 12 FPS milik Anda (termasuk saat dikirim offline).
+              </p>
+              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                <select
+                  value={announceTargetJobId}
+                  onChange={(e) => setAnnounceTargetJobId(e.target.value)}
+                  className="h-11 rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] px-3 text-xs font-medium outline-none sm:w-56"
+                >
+                  <option value="ALL">Semua Server (Global)</option>
+                  {(data?.servers || []).map((srv, idx) => (
+                    <option key={srv.job_id} value={srv.job_id}>
+                      Server #{idx + 1} ({srv.player_count}/{srv.max_players})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  maxLength={140}
+                  value={announceText}
+                  onChange={(e) => setAnnounceText(e.target.value)}
+                  placeholder="Tulis pesan pengumuman..."
+                  className="h-11 flex-1 rounded-xl border border-[var(--nss-border-strong)] bg-[var(--nss-inset)] px-3.5 text-xs outline-none focus:border-[#967DFF]"
+                />
+                <button
+                  type="button"
+                  disabled={announceText.trim().length < 2 || busyAction === "tab-announce"}
+                  onClick={() =>
+                    void dispatchCommand("tab-announce", {
+                      commandType: "AnnounceGlobal",
+                      targetJobId: announceTargetJobId === "ALL" ? null : announceTargetJobId,
+                      targetLabel:
+                        announceTargetJobId === "ALL"
+                          ? "Semua Server (Global)"
+                          : `Server ${announceTargetJobId.slice(0, 8)}...`,
+                      payload: { message: announceText.trim() },
+                    }).then(() => setAnnounceText(""))
+                  }
+                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--nss-accent-btn-bg)] px-5 text-xs font-semibold text-[var(--nss-accent-btn-fg)] disabled:opacity-45"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>{announceTargetJobId === "ALL" ? "Siarkan Global" : "Kirim ke Server"}</span>
+                </button>
+              </div>
+            </BentoCard>
+
             {/* Fake Donate Visual Banner (6 cols) */}
             <BentoCard className="lg:col-span-6 p-6" delay={0.02}>
               <div className="flex items-center gap-2">

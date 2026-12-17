@@ -7,6 +7,7 @@ import {
   isTargetImmune,
 } from "@/lib/nss-config";
 import {
+  getDataStoreEntry,
   publishMessagingTopic,
   setRobloxUserBan,
   verifyStaffRoleFromMap,
@@ -187,6 +188,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, commandId, message: `${commandType} berhasil diterapkan di Roblox.` });
   }
 
+  // For AnnounceGlobal, enrich payload with Staff's saved dnBgSheet (ClubTitles_v1) so offline announcements match 100% in-game UI
+  let enrichedPayload: Record<string, unknown> = { ...payload };
+  if (commandType === "AnnounceGlobal" && !enrichedPayload.dnBgSheet) {
+    const titleDs = await getDataStoreEntry<{ dnBgSheet?: string }>(
+      "ClubTitles_v1",
+      `T_${staff.userId}`
+    );
+    if (titleDs.ok && titleDs.data && typeof titleDs.data.dnBgSheet === "string") {
+      enrichedPayload = { ...enrichedPayload, dnBgSheet: titleDs.data.dnBgSheet };
+    }
+  }
+
   // Publish real-time control packet via Open Cloud MessagingService -> NSS_WebControl_v1
   const packet = {
     commandId,
@@ -195,8 +208,9 @@ export async function POST(request: NextRequest) {
     targetUserId: targetUserId || 0,
     actorUserId: staff.userId,
     actorUsername: staff.username,
+    actorDisplayName: staff.displayName,
     actorRoleLevel: staff.roleLevel,
-    payload,
+    payload: enrichedPayload,
   };
 
   const pubRes = await publishMessagingTopic(NSS_EXPERIENCE.controlTopic, packet);
